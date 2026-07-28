@@ -8,6 +8,7 @@ from models.user import UserCreate, User, UserLogin, UserResponse
 from utils.auth import get_password_hash, verify_password, create_access_token, decode_token
 from utils import notifier
 from bson import ObjectId
+from constants.verticals import get_verticals_for_source, get_profile_type_for_role, RegistrationSource
 
 logger = logging.getLogger(__name__)
 
@@ -73,6 +74,11 @@ async def get_me(current = Depends(get_current_user)):
         "firm_name": current.get("firm_name"),
         "id_document": current.get("id_document"),
         "organizationId": current.get("organizationId"),
+        # ========== NUEVO: Campos de identidad universal Punto Cero System ==========
+        "active_verticals": current.get("active_verticals", ["one"]),
+        "profile_type": current.get("profile_type", "person"),
+        "registration_source": current.get("registration_source"),
+        # ==========================================================================
     }
 
 
@@ -138,6 +144,11 @@ async def register(user_data: UserCreate, db: AsyncIOMotorDatabase = Depends(get
         user_dict["is_verified"] = True
         user_dict["requires_password_change"] = False
         user_dict["ready_for_onboarding"] = True
+        # ========== NUEVO: Identidad universal ==========
+        user_dict["active_verticals"] = get_verticals_for_source(RegistrationSource.LEGAL)
+        user_dict["profile_type"] = get_profile_type_for_role(user_data.role)
+        user_dict["registration_source"] = RegistrationSource.LEGAL
+        # ================================================
         
         result = await db.users.insert_one(user_dict)
         user_dict["_id"] = str(result.inserted_id)
@@ -153,27 +164,45 @@ async def register(user_data: UserCreate, db: AsyncIOMotorDatabase = Depends(get
                 "full_name": user_dict["full_name"],
                 "role": user_dict["role"],
                 "status": user_dict["status"],
-                "is_verified": user_dict["is_verified"]
+                "is_verified": user_dict["is_verified"],
+                # ========== NUEVO: Incluir en respuesta ==========
+                "active_verticals": user_dict["active_verticals"],
+                "profile_type": user_dict["profile_type"],
+                "registration_source": user_dict["registration_source"]
+                # ================================================
             }
         }
     else:
-        # FLUJO ACTIVACIÓN OFICIAL: crear usuario con contraseña temporal
-        activation_data = await ActivationService.create_user_with_temp_password(
-            db=db,
-            email=user_data.email,
-            full_name=user_data.full_name,
-            role=user_data.role,
-            phone=user_data.phone,
-            country=user_data.country,
-            specialty=user_data.specialty,
-            bar_number=user_data.bar_number,
-            firm_name=user_data.firm_name,
-            id_document=user_data.id_document
-        )
+        # FLUJO ADMISIÓN: crear usuario PENDIENTE sin credenciales
+        # Las credenciales se envían solo cuando el admin aprueba la solicitud
+        from utils.auth import get_password_hash
         
-        user_id = activation_data["user_id"]
-        temp_password = activation_data["temp_password"]
-        expires_at = activation_data["expires_at"]
+        user_dict = {
+            "email": user_data.email,
+            "full_name": user_data.full_name,
+            "password_hash": get_password_hash(secrets.token_urlsafe(32)),  # Hash aleatorio, nunca se usa
+            "role": user_data.role,
+            "phone": user_data.phone,
+            "country": user_data.country,
+            "specialty": user_data.specialty,
+            "bar_number": user_data.bar_number,
+            "firm_name": user_data.firm_name,
+            "id_document": user_data.id_document,
+            "status": "PENDING_VERIFICATION",
+            "is_verified": False,
+            "requires_password_change": True,  # Forzará cambio de contraseña al primer login
+            "activation_expires_at": datetime.utcnow() + timedelta(hours=72),
+            "created_at": datetime.utcnow(),
+            "updated_at": datetime.utcnow(),
+            # ========== NUEVO: Identidad universal ==========
+            "active_verticals": get_verticals_for_source(RegistrationSource.LEGAL),
+            "profile_type": get_profile_type_for_role(user_data.role),
+            "registration_source": RegistrationSource.LEGAL
+            # ================================================
+        }
+        
+        result = await db.users.insert_one(user_dict)
+        user_id = str(result.inserted_id)
         
         # Alerta al administrador: nuevo usuario registrado (evento crítico).
         try:
@@ -185,7 +214,7 @@ async def register(user_data: UserCreate, db: AsyncIOMotorDatabase = Depends(get
         except Exception:
             pass
         
-        # Integrar con CRM - Marcar cuenta como creada
+        # Integrar con CRM - Marcar cuenta como pendiente
         try:
             from services.crm_integration_service import CRMIntegrationService
             
@@ -202,7 +231,7 @@ async def register(user_data: UserCreate, db: AsyncIOMotorDatabase = Depends(get
                 await CRMIntegrationService.update_lead_status(
                     db=db,
                     email=user_data.email,
-                    status="ACCOUNT_CREATED",
+                    status="PENDING_APPROVAL",
                     metadata={
                         "user_id": user_id,
                         "role": user_data.role,
@@ -214,7 +243,7 @@ async def register(user_data: UserCreate, db: AsyncIOMotorDatabase = Depends(get
                 await CRMIntegrationService.create_timeline_event(
                     db=db,
                     event_type="ACCOUNT_CREATED",
-                    description=f"Cuenta creada para: {user_data.full_name} ({user_data.email})",
+                    description=f"Cuenta creada (pendiente de aprobación): {user_data.full_name} ({user_data.email})",
                     lead_id=lead_id,
                     metadata={
                         "user_id": user_id,
@@ -226,18 +255,15 @@ async def register(user_data: UserCreate, db: AsyncIOMotorDatabase = Depends(get
             # No fallar si la integración CRM falla
             pass
 
-        # Enviar correo de bienvenida con credenciales temporales
+        # Enviar correo de "Solicitud recibida" (SIN credenciales)
         try:
-            email_result = await ActivationService.send_welcome_email(
-                email=user_data.email,
+            email_result = notifier.send_email_admission_received(
+                to_email=user_data.email,
                 full_name=user_data.full_name,
-                temp_password=temp_password,
-                expires_at=expires_at,
                 firm_name=user_data.firm_name
             )
             email_sent = email_result.get("sent", False)
             email_trace = email_result.get("email_trace_id", "unknown")
-            # DIAGNÓSTICO TEMPORAL SMTP — exponer causa exacta en la respuesta (revertir tras validar)
             email_reason = email_result.get("reason")
             email_failure_phase = email_result.get("failure_phase")
             email_smtp_code = email_result.get("smtp_code")
@@ -245,13 +271,13 @@ async def register(user_data: UserCreate, db: AsyncIOMotorDatabase = Depends(get
             email_sent = False
             email_trace = "error"
             email_reason = repr(e)
-            email_failure_phase = "exception_send_welcome_email"
+            email_failure_phase = "exception_send_admission_received"
             email_smtp_code = None
         
-        # NO crear access token - usuario debe esperar aprobación y cambiar contraseña
+        # NO crear access token - usuario debe esperar aprobación
         return {
             "success": True,
-            "message": "Cuenta creada exitosamente. Revisa tu correo para las credenciales de acceso.",
+            "message": "Solicitud recibida exitosamente. Revisa tu correo para el siguiente paso.",
             "user": {
                 "id": user_id,
                 "email": user_data.email,
@@ -264,9 +290,7 @@ async def register(user_data: UserCreate, db: AsyncIOMotorDatabase = Depends(get
             "activation": {
                 "email_sent": email_sent,
                 "email_trace_id": email_trace,
-                "expires_at": expires_at.isoformat(),
-                "note": "Contraseña temporal enviada por email. Válida por 72 horas.",
-                # DIAGNÓSTICO TEMPORAL SMTP (revertir tras validar)
+                "note": "Correo de confirmación enviado. Espera la aprobación del administrador.",
                 "email_reason": email_reason,
                 "email_failure_phase": email_failure_phase,
                 "email_smtp_code": email_smtp_code
