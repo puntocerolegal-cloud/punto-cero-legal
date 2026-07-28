@@ -20,6 +20,11 @@ const DEV_MOCK_USER = {
   is_verified: true,
   status: 'ACTIVE',
   country: 'Colombia',
+  // ========== NUEVO: Campos de identidad universal Punto Cero System ==========
+  active_verticals: ['one', 'legal'],
+  profile_type: 'admin',
+  registration_source: 'legal'
+  // ==========================================================================
 };
 
 async function _getCryptoKey() {
