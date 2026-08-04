@@ -206,41 +206,41 @@ def send_email_admission_received(
             </div>
             """
     
-    content = f"""{_get_header("Solicitud de Incorporación Recibida")}
-
+    # Cargar plantilla HTML desde archivo
+    try:
+        template_path = os.path.join(os.path.dirname(__file__), "..", "email_punto_cero_legal_final.html")
+        with open(template_path, "r", encoding="utf-8") as f:
+            html_template = f.read()
+        
+        # Reemplazar variables dinámicas
+        html_content = html_template.replace("{full_name}", full_name)
+        html_content = html_content.replace("{data_section}", data_section)
+        
+    except Exception as e:
+        logger.error(f"[EMAIL_TEMPLATE] Error cargando plantilla: {str(e)}")
+        # Fallback a template básico si falla la carga
+        html_content = f"""<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solicitud de Incorporación Recibida - Punto Cero Legal</title>
+</head>
+<body>
+    <div class="container">
+        <h1>Solicitud de Incorporación Recibida</h1>
         <p>Hola <strong>{full_name}</strong>,</p>
-
-        <p>Gracias por tu interés en <strong>Punto Cero Legal</strong>. Hemos recibido tu solicitud de incorporación y queremos contarte qué sigue.</p>
-
-        <div class="section">
-            <p><strong>¿Qué ocurre ahora?</strong></p>
-            <p>1. Recibimos tu solicitud de incorporación.</p>
-            <p>2. Nuestro equipo revisará tu información.</p>
-            <p>3. Evaluaremos tu perfil profesional.</p>
-            <p>4. Recibirás una notificación con la decisión de acceso.</p>
-        </div>
-
+        <p>Gracias por tu interés en <strong>Punto Cero Legal</strong>. Hemos recibido tu solicitud de incorporación.</p>
         {data_section}
-
-        <div class="section">
-            <p><strong>📋 Sobre Punto Cero Legal</strong></p>
-            <p>Somos una plataforma integral de gestión legal diseñada para potenciar la productividad de abogados y firmas jurídicas. Nuestro ecosistema combina tecnología avanzada con procesos optimizados para que puedas enfocarte en lo que realmente importa: tus clientes.</p>
-        </div>
-
-        <p style="margin-top: 30px; color: #6b7280; font-size: 14px;">
-            <strong>¿Preguntas?</strong> Nuestro equipo está disponible en <strong>soporte@puntocerolegal.com</strong> para ayudarte en lo que necesites.
-        </p>
-
-        <p style="margin-top: 20px; color: #6b7280; font-size: 14px;">
-            Un especialista de nuestro equipo se pondrá en contacto contigo pronto por WhatsApp para acompañarte en el proceso.
-        </p>"""
-
-    body_html = _get_base_template(content, "Solicitud de Incorporación Recibida - Punto Cero Legal")
+        <p>Nuestro equipo revisará tu información y te contactará pronto.</p>
+    </div>
+</body>
+</html>"""
     
     return send_email(
         to_email=to_email,
-        subject=f"Solicitud de Incorporación Recibida - Punto Cero Legal",
-        body_html=body_html
+        subject="Solicitud de Incorporación Recibida - Punto Cero Legal",
+        body_html=html_content
     )
 
 
@@ -616,7 +616,7 @@ def _send_email_resend(to_email: str, subject: str, body_html: str, email_trace_
     # Si el valor incluye el nombre de la variable (RESEND_FROM=...), extraer solo el valor
     if '=' in raw_sender:
         raw_sender = raw_sender.split('=', 1)[1].strip()
-    # Eliminar saltos de línea y contenido adicional
+    # Eliminar saltos de línea y contenido adicional (toma solo la primera línea)
     sender = raw_sender.split('\n')[0].strip()
     # Si tiene formato "Name <email@example.com>", extraer solo el email para Resend
     if '<' in sender and '>' in sender:
@@ -624,6 +624,12 @@ def _send_email_resend(to_email: str, subject: str, body_html: str, email_trace_
         match = re.search(r'<([^>]+)>', sender)
         if match:
             sender = match.group(1)
+    # Validación final: debe ser un email válido
+    if '@' not in sender or '.' not in sender:
+        logger.error(f"[EMAIL_TRACE:{email_trace_id}] RESEND | Invalid sender format after parsing: {sender}")
+        return {"channel": "email", "sent": False, "provider": "resend",
+                "reason": f"invalid_sender_format: {sender}", "failure_phase": "resend_api",
+                "email_trace_id": email_trace_id}
     logger.info("[EMAIL_TRACE:%s] RESEND | Enviando vía API HTTP | from=%s | to=%s | subject=%s",
                 email_trace_id, sender, to_email, subject)
     try:

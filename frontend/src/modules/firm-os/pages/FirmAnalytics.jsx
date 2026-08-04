@@ -29,7 +29,7 @@ export function FirmAnalytics() {
 
   const { filters, handleFilterChange, handleRemoveFilter, handleClearAllFilters, filteredData } = useFilters(searchedLawyers, lawyerFilterConfig, "firm-analytics-filters");
 
-  const displayLawyers = filteredData.length > 0 ? filteredData : searchedLawyers;
+  const displayLawyers = (query || Object.keys(filters || {}).length > 0) ? filteredData : searchedLawyers;
 
   if (loading) return <LoadingState message="Cargando centro de productividad..." />;
   if (error) return <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-6 text-center"><p className="text-red-400 font-semibold">{error}</p></div>;

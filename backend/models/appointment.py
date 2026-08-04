@@ -4,13 +4,17 @@ from datetime import datetime
 from bson import ObjectId
 
 class AppointmentBase(BaseModel):
-    lawyer_id: str
+    lawyer_id: Optional[str] = None
     title: str
     description: Optional[str] = None
-    event_type: Literal["meeting", "hearing", "deadline", "reminder"]
-    start_time: datetime
-    end_time: datetime
+    event_type: Literal["meeting", "hearing", "deadline", "reminder"] = "meeting"
+    start_time: Optional[datetime] = None
+    end_time: Optional[datetime] = None
+    date: Optional[str] = None
+    time: Optional[str] = None
     location: Optional[str] = None
+    client_name: Optional[str] = None
+    type: Optional[str] = None
     status: Literal["scheduled", "completed", "cancelled"] = "scheduled"
 
 class AppointmentCreate(AppointmentBase):

@@ -4,7 +4,7 @@ from datetime import datetime
 from bson import ObjectId
 
 class LeadBase(BaseModel):
-    lawyer_id: str
+    lawyer_id: Optional[str] = None
     client_name: str
     client_email: EmailStr
     client_phone: str
@@ -12,7 +12,7 @@ class LeadBase(BaseModel):
     description: str
     status: Literal["new", "contacted", "qualified", "converted"] = "new"
     source: Optional[str] = "website"
-    agent_id: Optional[str] = None  # FASE 6: soporte para agentes comerciales
+    agent_id: Optional[str] = None
 
 class LeadCreate(LeadBase):
     pass

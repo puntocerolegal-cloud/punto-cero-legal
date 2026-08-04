@@ -27,7 +27,7 @@ export function AnalyticsDashboard() {
   return (
     <div className="space-y-8">
       <div className="rounded-xl border border-[#8b5cf6]/30 bg-[#8b5cf6]/[0.06] px-4 py-2.5 text-xs text-[#c4b5fd]">
-        Centro de inteligencia de negocio · consolida Organizaciones · Socios · Implementaciones · Suscripciones · Facturación · datos de demostración.
+        Centro de inteligencia de negocio · consolida Organizaciones · Socios · Implementaciones · Suscripciones · Facturación.
       </div>
 
       {/* 1. KPIs */}

@@ -59,7 +59,9 @@ export function useExpedientes(clients = [], cases = [], lawyers = []) {
       active,
       closed,
       pending: total - active - closed,
+      totalCases,
       total_cases: totalCases,
+      activeCases,
       active_cases: activeCases,
       closed_cases: expedientes.reduce((sum, e) => sum + e.closed_cases, 0),
     };

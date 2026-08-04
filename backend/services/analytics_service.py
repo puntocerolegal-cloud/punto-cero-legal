@@ -53,14 +53,42 @@ def _amount(i: dict) -> float:
 
 
 async def _load(db, ctx: dict) -> dict:
-    """Carga (filtrada por tenant) las 5 colecciones del OS, una sola vez."""
+    """Carga filtrada por tenant. Fallback a colecciones reales si las OS están vacías."""
     f = _tenant_filter(ctx)
+    organizations = await db.organizations.find(f).to_list(5000)
+    if not organizations:
+        firms = await db.firms.find({}).to_list(500)
+        organizations = [
+            {**firm, "status": (firm.get("status") or "active").lower(), "vertical": firm.get("vertical", "legal")}
+            for firm in firms
+        ]
+    partners = await db.partners.find(f).to_list(5000)
+    if not partners:
+        agents = await db.users.find({"role": {"$in": ["socio_comercial", "partner"]}}).to_list(200)
+        partners = [
+            {"_id": u["_id"], "stage": "activo", "vertical": "legal", "status": "active",
+             "createdAt": u.get("created_at")}
+            for u in agents
+        ]
+    collections = await db.list_collection_names()
+    implementations = await db.implementations.find(f).to_list(5000) if "implementations" in collections else []
+    subscriptions = await db.os_subscriptions.find(f).to_list(5000) if "os_subscriptions" in collections else []
+    if not subscriptions and "subscriptions" in collections:
+        subscriptions = await db.subscriptions.find({}).to_list(5000)
+    billing = await db.billing.find(f).to_list(10000) if "billing" in collections else []
+    if not billing:
+        invoices = await db.invoices.find({}).to_list(5000)
+        billing = [
+            {**inv, "vertical": inv.get("vertical", "legal"),
+             "paymentMethod": inv.get("payment_method", "transfer")}
+            for inv in invoices
+        ]
     return {
-        "organizations": await db.organizations.find(f).to_list(5000),
-        "partners": await db.partners.find(f).to_list(5000),
-        "implementations": await db.implementations.find(f).to_list(5000),
-        "subscriptions": await db.os_subscriptions.find(f).to_list(5000),
-        "billing": await db.billing.find(f).to_list(10000),
+        "organizations": organizations,
+        "partners": partners,
+        "implementations": implementations,
+        "subscriptions": subscriptions,
+        "billing": billing,
     }
 
 

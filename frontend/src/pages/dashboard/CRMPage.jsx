@@ -173,7 +173,7 @@ export const CRMPage = () => {
               </div>
               <div className="backdrop-blur-xl bg-white/5 rounded-2xl p-4 border border-white/10">
                 <div className="flex items-center gap-2 text-white/60 text-xs uppercase"><DollarSign className="w-4 h-4" /> Ingresos (6m)</div>
-                <div className="text-2xl font-bold mt-1 text-[#f97316]">{fmt(report.income_by_month.reduce((s, m) => s + m.income, 0))}</div>
+                <div className="text-2xl font-bold mt-1 text-[#f97316]">{fmt((report.income_by_month || []).reduce((s, m) => s + m.income, 0))}</div>
               </div>
             </div>
 
@@ -182,8 +182,8 @@ export const CRMPage = () => {
               <div className="backdrop-blur-xl bg-white/5 rounded-2xl p-5 border border-white/10">
                 <h3 className="font-bold mb-4 flex items-center gap-2"><BarChart3 className="w-4 h-4 text-[#f97316]" /> Ingresos por mes</h3>
                 <div className="flex items-end justify-between gap-2 h-32">
-                  {report.income_by_month.map((m) => {
-                    const max = Math.max(...report.income_by_month.map(x => x.income), 1);
+                  {(report.income_by_month || []).map((m) => {
+                    const max = Math.max(...(report.income_by_month || []).map(x => x.income), 1);
                     return (
                       <div key={m.month} className="flex-1 flex flex-col items-center gap-1">
                         <div className="w-full bg-gradient-to-t from-[#f97316] to-[#fb923c] rounded-t" style={{ height: `${Math.max((m.income / max) * 100, 2)}%` }} title={fmt(m.income)} />

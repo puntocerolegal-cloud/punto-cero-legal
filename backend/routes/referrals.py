@@ -35,6 +35,84 @@ def generate_referral_code(name: str) -> str:
     suffix = secrets.token_hex(2).upper()
     return f"{prefix}-{suffix}"
 
+@router.get("/dashboard")
+async def referrals_dashboard(user=Depends(get_current_user), db: AsyncIOMotorDatabase = Depends(get_db)):
+    """Dashboard consolidado de referidos para el Admin OS."""
+    is_admin = user.get("role") in ["admin", "admin_general"]
+    q = {} if is_admin else {"agent_id": user["_id"]}
+    referrals_list = await db.referrals.find(q).sort("created_at", -1).to_list(200)
+    for r in referrals_list:
+        r["_id"] = str(r.get("_id", ""))
+        if isinstance(r.get("created_at"), datetime):
+            r["created_at"] = r["created_at"].isoformat()
+
+    total_amount = sum(float(r.get("commission_amount", 0)) for r in referrals_list)
+    total_paid = sum(float(r.get("amount_paid", 0)) for r in referrals_list if r.get("paid"))
+    active = [r for r in referrals_list if r.get("status") == "active"]
+    converted = [r for r in referrals_list if r.get("status") == "converted"]
+
+    return {
+        "KPIS": {
+            "totalReferrals": len(referrals_list),
+            "activeReferrals": len(active),
+            "convertedReferrals": len(converted),
+            "totalCommissions": total_amount,
+            "pendingCommissions": total_amount - total_paid,
+            "conversionRate": round(len(converted) / max(len(referrals_list), 1) * 100, 1),
+        },
+        "REFERRALS": referrals_list,
+        "OPERATIONS": {
+            "pendingPayments": len([r for r in referrals_list if not r.get("paid")]),
+            "newThisMonth": len([r for r in referrals_list if r.get("created_at", "")[:7] == datetime.utcnow().strftime("%Y-%m")]),
+            "conversionsPending": len([r for r in referrals_list if r.get("status") == "pending"]),
+        },
+    }
+
+
+@router.get("/dashboard")
+async def referrals_dashboard(user=Depends(get_current_user), db: AsyncIOMotorDatabase = Depends(get_db)):
+    """Dashboard consolidado de referidos para el Admin OS."""
+    is_admin = user.get("role") in ["admin", "admin_general", "socio_comercial"]
+
+    if is_admin:
+        all_referrals = await db.referrals.find({}).sort("created_at", -1).to_list(200)
+    else:
+        all_referrals = await db.referrals.find({"agent_id": user["_id"]}).sort("created_at", -1).to_list(200)
+
+    for r in all_referrals:
+        r["_id"] = str(r["_id"])
+        if isinstance(r.get("created_at"), datetime):
+            r["created_at"] = r["created_at"].isoformat()
+
+    total_amount = sum(float(r.get("commission_amount", 0)) for r in all_referrals)
+    total_paid = sum(float(r.get("amount_paid", 0)) for r in all_referrals if r.get("paid"))
+    active = [r for r in all_referrals if not r.get("paid")]
+    converted = [r for r in all_referrals if r.get("status") == "converted"]
+
+    by_status = {}
+    for r in all_referrals:
+        s = r.get("status", "pending")
+        by_status[s] = by_status.get(s, 0) + 1
+
+    return {
+        "KPIS": {
+            "totalReferrals": len(all_referrals),
+            "totalCommissions": total_amount,
+            "totalPaid": total_paid,
+            "pending": total_amount - total_paid,
+            "activeReferrals": len(active),
+            "conversions": len(converted),
+        },
+        "OPERATIONS": {
+            "pendingPayments": len([r for r in all_referrals if not r.get("paid") and r.get("commission_amount")]),
+            "activeAgents": len(set(r.get("agent_id") for r in all_referrals if r.get("agent_id"))),
+            "newThisMonth": len([r for r in all_referrals if r.get("created_at", "")[:7] == datetime.utcnow().strftime("%Y-%m")]),
+        },
+        "REFERRALS": all_referrals[:50],
+        "REFERRALS_BY_STATUS": by_status,
+    }
+
+
 @router.get("/my-code")
 async def get_my_referral_code(user = Depends(get_current_user), db: AsyncIOMotorDatabase = Depends(get_db)):
     """Devuelve el código de referido del usuario (lo genera si no existe)"""

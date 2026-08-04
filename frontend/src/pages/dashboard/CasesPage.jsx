@@ -287,8 +287,8 @@ export const CasesPage = () => {
                       </td>
                       <td className="px-4 py-3 text-sm">{c.client_name}</td>
                       <td className="px-4 py-3">
-                        <span className="px-2 py-1 rounded-md text-xs font-semibold" style={{ background: `${statusConfig[c.status].color}20`, color: statusConfig[c.status].color }}>
-                          {statusConfig[c.status].label}
+                        <span className="px-2 py-1 rounded-md text-xs font-semibold" style={{ background: `${(statusConfig[c.status] || statusConfig.open).color}20`, color: (statusConfig[c.status] || statusConfig.open).color }}>
+                          {(statusConfig[c.status] || statusConfig.open).label || c.status}
                         </span>
                       </td>
                       <td className="px-4 py-3">

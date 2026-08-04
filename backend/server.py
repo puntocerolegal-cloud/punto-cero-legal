@@ -9,7 +9,7 @@ import logging
 from pathlib import Path
 
 # Import routes
-from routes import auth, leads, cases, meetings, appointments, messages, dashboard, ai, admin, payment, referrals, admin_ops, public_intake, accounting, clients, invoices, documents, portal, backup, chatbot, organizations, partners, implementations, subscriptions, billing, analytics, integration, admin_master, commissions, timeline, firm_management, sales_analytics, ai_operations, financial, ai_autopilot, autonomous, global_network, legal_os, firms, firm_config, rbac, team, users, firm_os, billing_admin, onboarding, debug_email
+from routes import auth, leads, cases, meetings, appointments, messages, dashboard, ai, admin, payment, referrals, admin_ops, public_intake, accounting, clients, invoices, documents, portal, backup, chatbot, organizations, partners, implementations, subscriptions, billing, analytics, integration, admin_master, commissions, timeline, firm_management, sales_analytics, ai_operations, financial, ai_autopilot, autonomous, global_network, legal_os, firms, firm_config, rbac, team, users, firm_os, billing_admin, onboarding, debug_email, enterprise_persistence, audit, os_dashboards
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -216,6 +216,9 @@ api_router.include_router(firm_os.router)         # FASE 16 — Firm OS Enterpri
 api_router.include_router(users.router)           # Users — Listar usuarios para admin
 api_router.include_router(onboarding.router)      # Onboarding — Asistente de activación post-login
 api_router.include_router(debug_email.router)     # Debug — Pruebas de email (TEMPORAL)
+api_router.include_router(enterprise_persistence.router)  # Enterprise — Persistencia CRUD (MongoDB)
+api_router.include_router(audit.router)                   # Enterprise — Audit Log & Activity Timeline
+api_router.include_router(os_dashboards.router)           # OS Dashboards — roles, permissions, notifications, inventory
 
 # Inicializar cron jobs
 @app.on_event("startup")

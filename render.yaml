@@ -55,7 +55,13 @@ services:
       - key: META_GRAPH_VERSION
         value: v21.0
 
-      # ── Correo (SMTP) ──
+      # ── Correo (Resend HTTP API — preferido en Render donde SMTP está bloqueado) ──
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_FROM
+        sync: false
+
+      # ── Correo SMTP (fallback — no funciona en Render free tier) ──
       - key: SMTP_HOST
         value: smtp.gmail.com
       - key: SMTP_PORT

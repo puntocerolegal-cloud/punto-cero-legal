@@ -3,6 +3,155 @@ from datetime import datetime, date
 from bson import ObjectId
 from typing import Optional
 
+from utils.responses import OrgError
+
+
+# ═══ Module-level functions required by routes/billing.py ═══
+
+RECEIVABLE_STATES = {"issued", "overdue"}
+
+
+def _tenant_filter(ctx: dict, extra: Optional[dict] = None) -> dict:
+    q = dict(extra or {})
+    tid = ctx.get("tenant_id")
+    if tid:
+        q["$or"] = [{"tenantId": str(tid)}, {"organization_id": str(tid)}]
+    elif not ctx.get("is_super_admin"):
+        raise OrgError(400, "Operación sin tenant")
+    return q
+
+
+def _serialize(doc: dict) -> dict:
+    if not doc:
+        return doc
+    out = {**doc}
+    if "_id" in out:
+        out["_id"] = str(out["_id"])
+    for k in ("created_at", "updated_at", "issued_at", "paid_at"):
+        if isinstance(out.get(k), datetime):
+            out[k] = out[k].isoformat()
+    return out
+
+
+def _sum(docs, field="amount", predicate=None):
+    return sum(float(d.get(field, 0)) for d in docs if (predicate is None or predicate(d)))
+
+
+async def get_invoices(db, ctx, status=None, source=None):
+    q = _tenant_filter(ctx)
+    if status:
+        q["status"] = status
+    if source:
+        q["source"] = source
+    docs = await db.invoices.find(q).sort("created_at", -1).to_list(200)
+    return [_serialize(d) for d in docs]
+
+
+async def get_invoice(db, ctx, invoice_id):
+    oid = ObjectId(invoice_id) if ObjectId.is_valid(invoice_id) else invoice_id
+    doc = await db.invoices.find_one({**_tenant_filter(ctx), "_id": oid})
+    if not doc:
+        raise OrgError(404, "Factura no encontrada")
+    return _serialize(doc)
+
+
+async def get_dashboard(db, ctx):
+    invoices = await get_invoices(db, ctx)
+    total = len(invoices)
+    paid = [i for i in invoices if i.get("status") == "paid"]
+    overdue = [i for i in invoices if i.get("status") == "overdue"]
+    issued = [i for i in invoices if i.get("status") == "issued"]
+
+    total_billed = _sum(invoices, "amount")
+    accounts_receivable = _sum([i for i in invoices if i.get("status") in RECEIVABLE_STATES], "amount")
+    monthly_collection = _sum(paid, "amount")
+
+    aging = {"0-30": 0, "31-60": 0, "60+": 0}
+    now = datetime.utcnow()
+    for inv in invoices:
+        if inv.get("status") not in RECEIVABLE_STATES:
+            continue
+        created = inv.get("created_at")
+        if isinstance(created, str):
+            try:
+                created = datetime.fromisoformat(created)
+            except Exception:
+                continue
+        if not created:
+            continue
+        days = (now - created).days
+        if days <= 30:
+            aging["0-30"] += float(inv.get("amount", 0))
+        elif days <= 60:
+            aging["31-60"] += float(inv.get("amount", 0))
+        else:
+            aging["60+"] += float(inv.get("amount", 0))
+
+    return {
+        "KPIS": {
+            "totalBilled": total_billed,
+            "issued": len(issued),
+            "paid": len(paid),
+            "overdue": len(overdue),
+            "accountsReceivable": accounts_receivable,
+            "monthlyCollection": monthly_collection,
+        },
+        "INVOICES": invoices,
+        "metrics": {
+            "accountsReceivable": accounts_receivable,
+            "agingBuckets": aging,
+            "totalRevenue": total_billed,
+            "monthlyRevenue": monthly_collection,
+            "averageTicket": total_billed / total if total else 0,
+        },
+    }
+
+
+async def create_invoice(db, ctx, payload):
+    now = datetime.utcnow()
+    doc = {
+        "tenantId": str(ctx.get("tenant_id") or ""),
+        "amount": payload.amount,
+        "currency": getattr(payload, "currency", "COP"),
+        "status": "draft",
+        "description": getattr(payload, "description", ""),
+        "source": getattr(payload, "source", "manual"),
+        "created_at": now,
+        "updated_at": now,
+    }
+    res = await db.invoices.insert_one(doc)
+    doc["_id"] = res.inserted_id
+    return _serialize(doc)
+
+
+async def update_invoice(db, ctx, invoice_id, payload):
+    oid = ObjectId(invoice_id) if ObjectId.is_valid(invoice_id) else invoice_id
+    updates = {k: v for k, v in payload.model_dump(exclude_unset=True).items() if v is not None}
+    updates["updated_at"] = datetime.utcnow()
+    res = await db.invoices.update_one({**_tenant_filter(ctx), "_id": oid}, {"$set": updates})
+    if res.matched_count == 0:
+        raise OrgError(404, "Factura no encontrada")
+    return _serialize(await db.invoices.find_one({"_id": oid}))
+
+
+async def delete_invoice(db, ctx, invoice_id):
+    oid = ObjectId(invoice_id) if ObjectId.is_valid(invoice_id) else invoice_id
+    res = await db.invoices.delete_one({**_tenant_filter(ctx), "_id": oid})
+    if res.deleted_count == 0:
+        raise OrgError(404, "Factura no encontrada")
+
+
+async def pay_invoice(db, ctx, invoice_id, payment_method=None, paid_date=None):
+    oid = ObjectId(invoice_id) if ObjectId.is_valid(invoice_id) else invoice_id
+    doc = await db.invoices.find_one({**_tenant_filter(ctx), "_id": oid})
+    if not doc:
+        raise OrgError(404, "Factura no encontrada")
+    updates = {"status": "paid", "paid_at": datetime.utcnow(), "updated_at": datetime.utcnow()}
+    if payment_method:
+        updates["payment_method"] = payment_method
+    await db.invoices.update_one({"_id": oid}, {"$set": updates})
+    return _serialize(await db.invoices.find_one({"_id": oid}))
+
 class BillingService:
     """Service for managing billing and invoices."""
 

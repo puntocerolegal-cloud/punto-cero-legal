@@ -59,7 +59,7 @@ const EnterpriseMissionControl = React.memo(() => {
       </div>
 
       {/* Execution Pipeline */}
-      <ExecutionPipeline pipeline={missionControl.pipelineView} />
+      <ExecutionPipeline pipeline={missionControl.executionPipeline || missionControl.pipelineView} />
 
       {/* Module Status Grid */}
       <div>

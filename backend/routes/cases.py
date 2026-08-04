@@ -63,7 +63,7 @@ def _auto_priority(payload: dict) -> tuple:
     return engine, label
 
 
-async def _upsert_client(db, lawyer_id: str, payload: dict) -> Optional[str]:
+async def _upsert_client(db, lawyer_id: str, payload: dict, organization_id: str = None) -> Optional[str]:
     """Crea o actualiza el cliente en el directorio a partir de los datos del caso."""
     name = (payload.get("client_name") or "").strip()
     document = (payload.get("client_document") or payload.get("client_id_document") or "").strip()
@@ -97,6 +97,7 @@ async def _upsert_client(db, lawyer_id: str, payload: dict) -> Optional[str]:
         "lawyer_id": lawyer_id, "name": name or "Cliente sin nombre",
         "document": document or None, "email": email or None, "phone": phone or None,
         "city": payload.get("client_city"), "country": payload.get("client_country", "Colombia"),
+        "organization_id": organization_id,
         "status": "active", "observations": "", "created_at": now, "updated_at": now,
         "source": payload.get("source", "case_intake"),
     }
@@ -137,15 +138,16 @@ async def create_case(
 ):
     """Crea un caso (manual por el abogado o derivado del admin) e interconecta
     todos los módulos. Acepta campos flexibles del formulario de intake."""
-    lawyer_id = payload.get("lawyer_id")
-    if not lawyer_id:
-        raise HTTPException(400, "lawyer_id es obligatorio")
+    from models.request_schemas import CreateCaseRequest
+    CreateCaseRequest(**(payload or {}))
+    lawyer_id = payload.get("lawyer_id") or str(current_user["_id"])
 
     now = datetime.utcnow()
     case_number = await next_case_number(db)
 
     # 1) Directorio de clientes (crear/actualizar)
-    client_id = await _upsert_client(db, lawyer_id, payload)
+    organization_id = current_user.get("organization_id")
+    client_id = await _upsert_client(db, lawyer_id, payload, organization_id)
 
     # 2) Prioridad automática
     priority_engine, priority_label = _auto_priority(payload)
@@ -359,30 +361,63 @@ async def case_timeline(
 
 
 @router.post("/{case_id}/timeline-entry", response_model=dict)
-async def add_timeline_entry(case_id: str, payload: dict, db: AsyncIOMotorDatabase = Depends(get_db)):
+async def add_timeline_entry(
+    case_id: str,
+    payload: dict,
+    current_user: dict = Depends(get_current_user),
+    db: AsyncIOMotorDatabase = Depends(get_db)
+):
     """Agrega manualmente una etapa a la línea de tiempo del caso."""
-    case = await db.cases.find_one({"_id": ObjectId(case_id)})
+    # Validar que el caso pertenece a la organización del usuario
+    case = await db.cases.find_one({
+        "_id": ObjectId(case_id),
+        "organization_id": current_user.get("organization_id")
+    })
     if not case:
         raise HTTPException(404, "Case not found")
+
+    # Validar ownership: solo el abogado asignado o admin pueden agregar entradas
+    user_id = str(current_user["_id"])
+    if case.get("lawyer_id") != user_id and current_user.get("role") not in ["admin", "admin_general"]:
+        raise HTTPException(403, "No autorizado: solo el abogado asignado o admin pueden modificar el timeline")
+
+    from models.request_schemas import TimelineEntryRequest
+    validated = TimelineEntryRequest(**payload)
+
     now = datetime.utcnow()
     await db.case_activities.insert_one({
-        "case_id": case_id, "user_id": case.get("lawyer_id"),
-        "activity_type": payload.get("type", "note"),
-        "stage": payload.get("stage", "Actualización"),
-        "description": payload.get("description", ""),
-        "billable": bool(payload.get("billable", False)),
-        "duration_minutes": int(payload.get("duration_minutes", 0) or 0),
+        "case_id": case_id,
+        "user_id": user_id,
+        "activity_type": validated.type,
+        "stage": validated.stage,
+        "description": validated.description,
+        "billable": validated.billable,
+        "duration_minutes": validated.duration_minutes,
         "created_at": now,
     })
     return {"ok": True}
 
 
 @router.post("/{case_id}/send-timeline", response_model=dict)
-async def send_timeline(case_id: str, payload: dict, db: AsyncIOMotorDatabase = Depends(get_db)):
+async def send_timeline(
+    case_id: str,
+    payload: dict,
+    current_user: dict = Depends(get_current_user),
+    db: AsyncIOMotorDatabase = Depends(get_db)
+):
     """Envía la línea de tiempo del caso al cliente por WhatsApp o correo."""
-    case = await db.cases.find_one({"_id": ObjectId(case_id)})
+    # Validar que el caso pertenece a la organización del usuario
+    case = await db.cases.find_one({
+        "_id": ObjectId(case_id),
+        "organization_id": current_user.get("organization_id")
+    })
     if not case:
         raise HTTPException(404, "Case not found")
+
+    # Validar ownership: solo el abogado asignado o admin pueden enviar timeline
+    user_id = str(current_user["_id"])
+    if case.get("lawyer_id") != user_id and current_user.get("role") not in ["admin", "admin_general"]:
+        raise HTTPException(403, "No autorizado")
     acts = await db.case_activities.find({"case_id": case_id}).sort("created_at", 1).to_list(500)
     lines = []
     for a in acts:
@@ -394,7 +429,9 @@ async def send_timeline(case_id: str, payload: dict, db: AsyncIOMotorDatabase = 
     body_html = "<h3>Estado de su caso</h3><p><b>" + str(case.get("case_number")) + "</b> — " + str(case.get("title")) + "</p><ul>" + \
                 "".join(f"<li>{ln[2:]}</li>" for ln in lines) + f"</ul><p>Etapa actual: <b>{case.get('estado','')}</b></p>"
 
-    channel = payload.get("channel", "email")
+    from models.request_schemas import SendTimelineRequest
+    validated = SendTimelineRequest(**(payload or {}))
+    channel = validated.channel
     email = case.get("client_email")
     phone = case.get("client_phone")
     result = {"channel": channel}
@@ -411,20 +448,36 @@ async def send_timeline(case_id: str, payload: dict, db: AsyncIOMotorDatabase = 
 
 # ───────────── Formulario formal cliente-abogado ─────────────
 @router.post("/{case_id}/request-client-form", response_model=dict)
-async def request_client_form(case_id: str, payload: dict, db: AsyncIOMotorDatabase = Depends(get_db)):
+async def request_client_form(
+    case_id: str,
+    payload: dict,
+    current_user: dict = Depends(get_current_user),
+    db: AsyncIOMotorDatabase = Depends(get_db)
+):
     """Genera un formulario para que el cliente complete datos, pruebas y documentos.
     Devuelve el enlace + lo envía por correo/WhatsApp."""
-    case = await db.cases.find_one({"_id": ObjectId(case_id)})
+    # Validar que el caso pertenece a la organización del usuario
+    case = await db.cases.find_one({
+        "_id": ObjectId(case_id),
+        "organization_id": current_user.get("organization_id")
+    })
     if not case:
         raise HTTPException(404, "Case not found")
+
+    # Validar ownership: solo el abogado asignado o admin pueden solicitar formulario
+    user_id = str(current_user["_id"])
+    if case.get("lawyer_id") != user_id and current_user.get("role") not in ["admin", "admin_general"]:
+        raise HTTPException(403, "No autorizado")
+    from models.request_schemas import RequestClientFormRequest
+    validated_form = RequestClientFormRequest(**(payload or {}))
     token = uuid.uuid4().hex
     await db.cases.update_one({"_id": case["_id"]},
                               {"$set": {"client_form_token": token, "updated_at": datetime.utcnow()}})
-    base = payload.get("base_url") or os.environ.get("APP_PUBLIC_URL", "https://app.puntocerolegal.com")
+    base = validated_form.base_url or os.environ.get("APP_PUBLIC_URL", "https://app.puntocerolegal.com")
     url = f"{base}/portal/form/{token}"
     msg = (f"Su abogado solicita que complete el formulario de su caso "
            f"{case.get('case_number')}: {url}")
-    channel = payload.get("channel", "email")
+    channel = validated_form.channel
     sent = {}
     if channel == "whatsapp":
         sent = {"link": notifier.wa_link(case.get("client_phone"), msg),
@@ -454,6 +507,8 @@ async def get_client_form(token: str, db: AsyncIOMotorDatabase = Depends(get_db)
 @router.post("/form/{token}", response_model=dict)
 async def submit_client_form(token: str, payload: dict, db: AsyncIOMotorDatabase = Depends(get_db)):
     """El cliente envía sus datos, pruebas y documentos; queda vinculado al caso."""
+    from models.request_schemas import SubmitClientFormRequest
+    validated = SubmitClientFormRequest(**(payload or {}))
     case = await db.cases.find_one({"client_form_token": token})
     if not case:
         raise HTTPException(404, "Formulario no encontrado o expirado")
@@ -461,7 +516,7 @@ async def submit_client_form(token: str, payload: dict, db: AsyncIOMotorDatabase
     now = datetime.utcnow()
 
     # Actualiza datos del cliente aportados
-    client_update = {k: payload.get(k) for k in ("client_phone", "client_email", "client_document") if payload.get(k)}
+    client_update = {k: v for k, v in validated.model_dump(exclude_none=True).items() if k in ("client_phone", "client_email", "client_document") and v}
     if client_update:
         client_update["updated_at"] = now
         await db.cases.update_one({"_id": case["_id"]}, {"$set": client_update})
@@ -586,11 +641,25 @@ async def auto_return_expired(db) -> int:
 
 
 @router.post("/{case_id}/accept", response_model=dict)
-async def accept_case(case_id: str, db: AsyncIOMotorDatabase = Depends(get_db)):
+async def accept_case(
+    case_id: str,
+    current_user: dict = Depends(get_current_user),
+    db: AsyncIOMotorDatabase = Depends(get_db)
+):
     """El abogado ACEPTA el caso asignado: queda definitivo en sus casos activos."""
     case = await db.cases.find_one({"_id": ObjectId(case_id)})
     if not case:
         raise HTTPException(404, "Case not found")
+
+    # Validar organización
+    if case.get("organization_id") != current_user.get("organization_id"):
+        raise HTTPException(403, "No autorizado")
+
+    # Validar que el usuario es el abogado asignado
+    user_id = str(current_user["_id"])
+    if case.get("lawyer_id") != user_id:
+        raise HTTPException(403, "No autorizado: solo el abogado asignado puede aceptar el caso")
+
     if not case.get("lawyer_id"):
         raise HTTPException(400, "El caso no está asignado a ningún abogado")
     now = datetime.utcnow()
@@ -618,12 +687,29 @@ async def accept_case(case_id: str, db: AsyncIOMotorDatabase = Depends(get_db)):
 
 
 @router.post("/{case_id}/decline", response_model=dict)
-async def decline_case(case_id: str, payload: dict = None, db: AsyncIOMotorDatabase = Depends(get_db)):
+async def decline_case(
+    case_id: str,
+    payload: dict = None,
+    current_user: dict = Depends(get_current_user),
+    db: AsyncIOMotorDatabase = Depends(get_db)
+):
     """El abogado DECLINA el caso: se libera y vuelve al admin para reasignación."""
     case = await db.cases.find_one({"_id": ObjectId(case_id)})
     if not case:
         raise HTTPException(404, "Case not found")
-    reason = ((payload or {}).get("reason") or "").strip() or "Sin motivo especificado"
+
+    # Validar organización
+    if case.get("organization_id") != current_user.get("organization_id"):
+        raise HTTPException(403, "No autorizado")
+
+    # Validar que el usuario es el abogado asignado
+    user_id = str(current_user["_id"])
+    if case.get("lawyer_id") != user_id:
+        raise HTTPException(403, "No autorizado: solo el abogado asignado puede declinar el caso")
+
+    from models.request_schemas import DeclineCaseRequest
+    validated = DeclineCaseRequest(**(payload or {}))
+    reason = (validated.reason or "").strip() or "Sin motivo especificado"
     prev_lawyer = case.get("lawyer_id")
     now = datetime.utcnow()
     await db.cases.update_one(
@@ -652,11 +738,24 @@ async def decline_case(case_id: str, payload: dict = None, db: AsyncIOMotorDatab
 
 
 @router.post("/{case_id}/start-meeting", response_model=dict)
-async def start_meeting_from_case(case_id: str, db: AsyncIOMotorDatabase = Depends(get_db)):
+async def start_meeting_from_case(
+    case_id: str,
+    current_user: dict = Depends(get_current_user),
+    db: AsyncIOMotorDatabase = Depends(get_db)
+):
     """Gestión de Casos → Sala de Conferencias: crea reunión Jitsi al instante."""
     case = await db.cases.find_one({"_id": ObjectId(case_id)})
     if not case:
         raise HTTPException(status_code=404, detail="Case not found")
+
+    # Validar organización
+    if case.get("organization_id") != current_user.get("organization_id"):
+        raise HTTPException(403, "No autorizado")
+
+    # Validar ownership: solo el abogado asignado o admin pueden iniciar reunión
+    user_id = str(current_user["_id"])
+    if case.get("lawyer_id") != user_id and current_user.get("role") not in ["admin", "admin_general"]:
+        raise HTTPException(403, "No autorizado")
     room_id = f"PCL-{case.get('case_number','room')}-{uuid.uuid4().hex[:6]}"
     now = datetime.utcnow()
     meeting_data = {
@@ -678,7 +777,23 @@ async def start_meeting_from_case(case_id: str, db: AsyncIOMotorDatabase = Depen
 
 
 @router.delete("/{case_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_case(case_id: str, db: AsyncIOMotorDatabase = Depends(get_db)):
+async def delete_case(
+    case_id: str,
+    current_user: dict = Depends(get_current_user),
+    db: AsyncIOMotorDatabase = Depends(get_db)
+):
+    # Validar que el caso pertenece a la organización
+    case = await db.cases.find_one({
+        "_id": ObjectId(case_id),
+        "organization_id": current_user.get("organization_id")
+    })
+    if not case:
+        raise HTTPException(status_code=404, detail="Case not found")
+
+    # Validar ownership: solo admin pueden eliminar casos
+    if current_user.get("role") not in ["admin", "admin_general"]:
+        raise HTTPException(403, "No autorizado: solo administradores pueden eliminar casos")
+
     pending_invoices = await db.invoices.find_one({"case_id": case_id, "status": {"$ne": "paid"}})
     if pending_invoices:
         raise HTTPException(status_code=400, detail="No se puede eliminar un caso con facturas pendientes")

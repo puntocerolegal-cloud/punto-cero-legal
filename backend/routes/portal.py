@@ -8,6 +8,7 @@ from typing import List, Optional
 from datetime import datetime
 from motor.motor_asyncio import AsyncIOMotorDatabase
 from bson import ObjectId
+from routes.auth import get_current_user
 
 router = APIRouter(prefix="/portal", tags=["Client Portal"])
 
@@ -24,8 +25,13 @@ def _iso(v):
 
 
 @router.get("/cases", response_model=List[dict])
-async def portal_cases(client_id: str, db: AsyncIOMotorDatabase = Depends(get_db)):
-    """Casos del cliente autenticado (solo lectura)."""
+async def portal_cases(client_id: str, current_user: dict = Depends(get_current_user), db: AsyncIOMotorDatabase = Depends(get_db)):
+    """Casos del cliente autenticado (solo lectura).
+    El cliente solo puede ver sus propios casos."""
+    # Validar que el client_id coincide con el usuario autenticado
+    if client_id != str(current_user["_id"]):
+        raise HTTPException(403, "No autorizado: solo puede ver sus propios casos")
+    
     cases = await db.cases.find({"client_id": client_id}).sort("created_at", -1).to_list(200)
     out = []
     for c in cases:
@@ -49,7 +55,7 @@ async def portal_cases(client_id: str, db: AsyncIOMotorDatabase = Depends(get_db
 
 
 @router.get("/timeline/{case_id}", response_model=dict)
-async def portal_timeline(case_id: str, client_id: Optional[str] = None, db: AsyncIOMotorDatabase = Depends(get_db)):
+async def portal_timeline(case_id: str, client_id: Optional[str] = None, current_user: dict = Depends(get_current_user), db: AsyncIOMotorDatabase = Depends(get_db)):
     """
     Línea de tiempo del caso. Combina actividades, citas, reuniones y facturas
     en una sola lista ordenada cronológicamente (más reciente primero).
@@ -57,9 +63,17 @@ async def portal_timeline(case_id: str, client_id: Optional[str] = None, db: Asy
     case = await db.cases.find_one({"_id": ObjectId(case_id)})
     if not case:
         raise HTTPException(404, "Caso no encontrado")
+    
+    # Determinar el client_id a validar
+    target_client_id = client_id or str(current_user["_id"])
+    
     # Verificación de pertenencia: el cliente solo ve sus propios casos
-    if client_id and case.get("client_id") != client_id:
+    if case.get("client_id") != target_client_id:
         raise HTTPException(403, "No autorizado para ver este caso")
+    
+    # Validar que el usuario autenticado es el cliente del caso
+    if str(current_user["_id"]) != case.get("client_id"):
+        raise HTTPException(403, "No autorizado")
 
     events = []
 

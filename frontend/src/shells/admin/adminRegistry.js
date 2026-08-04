@@ -31,6 +31,7 @@ import { InventoryModule } from '@/modules/inventory/InventoryModule';
 import { SecurityDashboard } from '@/modules/security';
 import Seguridad from '@/pages/admin/Seguridad';
 import ObservabilityDashboard from '@/pages/system/ObservabilityDashboard';
+import AdmissionRequests from '@/modules/admin/pages/AdmissionRequests';
 
 export const adminRegistry = {
   home: () => <ExecutiveDashboard />,
@@ -65,6 +66,7 @@ export const adminRegistry = {
   security: () => <SecurityDashboard />,
   supportAccess: () => <Seguridad />,
   observability: () => <ObservabilityDashboard />,
+  admissionRequests: () => <AdmissionRequests />,
 };
 
 export default adminRegistry;

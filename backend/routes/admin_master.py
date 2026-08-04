@@ -46,10 +46,12 @@ def _sub_snapshot(u: dict) -> dict:
 @router.post("/subscription/{user_id}")
 async def subscription_action(user_id: str, payload: dict, admin=Depends(get_admin), db: AsyncIOMotorDatabase = Depends(get_db)):
     """Acciones maestras de suscripción sobre el usuario (abogado)."""
+    from models.request_schemas import SubscriptionActionRequest
+    validated = SubscriptionActionRequest(**(payload or {}))
     user = await db.users.find_one({"_id": _oid(user_id)})
     if not user:
         raise HTTPException(404, "Usuario no encontrado")
-    action = (payload or {}).get("action")
+    action = validated.action
     before = _sub_snapshot(user)
     now = datetime.utcnow()
     upd = {}
@@ -111,10 +113,12 @@ def _lawyer_snapshot(u: dict) -> dict:
 @router.post("/lawyer/{user_id}")
 async def lawyer_action(user_id: str, payload: dict, admin=Depends(get_admin), db: AsyncIOMotorDatabase = Depends(get_db)):
     """Acciones maestras sobre abogados (estado, categoría, plan)."""
+    from models.request_schemas import LawyerActionRequest
+    validated = LawyerActionRequest(**(payload or {}))
     user = await db.users.find_one({"_id": _oid(user_id)})
     if not user:
         raise HTTPException(404, "Usuario no encontrado")
-    action = (payload or {}).get("action")
+    action = validated.action
     before = _lawyer_snapshot(user)
     now = datetime.utcnow()
     upd = {}
@@ -181,10 +185,12 @@ async def lawyer_activity(user_id: str, admin=Depends(get_admin), db: AsyncIOMot
 @router.post("/case/{case_id}")
 async def case_action(case_id: str, payload: dict, admin=Depends(get_admin), db: AsyncIOMotorDatabase = Depends(get_db)):
     """Acciones maestras sobre casos (asignar/reasignar/recuperar/cerrar/reabrir…)."""
+    from models.request_schemas import CaseActionRequest
+    validated = CaseActionRequest(**(payload or {}))
     case = await db.cases.find_one({"_id": _oid(case_id)})
     if not case:
         raise HTTPException(404, "Caso no encontrado")
-    action = (payload or {}).get("action")
+    action = validated.action
     before = {"assignment_status": case.get("assignment_status"), "acceptance_status": case.get("acceptance_status"),
               "lawyer_id": case.get("lawyer_id"), "estado": case.get("estado")}
     now = datetime.utcnow()
@@ -226,13 +232,15 @@ REQUEST_COLLECTIONS = {
 @router.post("/request/{kind}/{entity_id}")
 async def request_action(kind: str, entity_id: str, payload: dict, admin=Depends(get_admin), db: AsyncIOMotorDatabase = Depends(get_db)):
     """Aprobar / rechazar / dejar pendiente / solicitar corrección sobre cualquier solicitud."""
+    from models.request_schemas import RequestActionRequest
+    validated = RequestActionRequest(**(payload or {}))
     coll = REQUEST_COLLECTIONS.get(kind)
     if not coll:
         raise HTTPException(400, f"Tipo de solicitud no soportado: {kind}")
     doc = await db[coll].find_one({"_id": _oid(entity_id)})
     if not doc:
         raise HTTPException(404, "Solicitud no encontrada")
-    action = (payload or {}).get("action")
+    action = validated.action
     mapping = {"approve": "approved", "reject": "rejected", "pending": "pending", "request-correction": "correction_requested"}
     if action not in mapping:
         raise HTTPException(400, f"Acción no soportada: {action}")

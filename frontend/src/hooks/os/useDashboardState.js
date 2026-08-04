@@ -17,18 +17,20 @@ const REACTIVE_EVENTS = [
   OS_EVENTS.partnerCreated, OS_EVENTS.partnerUpdated, OS_EVENTS.partnerDeleted,
 ];
 
-export function useDashboardState({ pollMs = 5000 } = {}) {  // TEMP: 5s para depurar visualización
+export function useDashboardState({ pollMs = 5000 } = {}) {
   const [state, setState] = useState({
     cases: [], subscriptions: [], partners: [], partnersKpis: {},
+    ecosystem: null,
     loading: true, error: null, lastUpdated: null,
   });
   const mounted = useRef(true);
 
   const refresh = useCallback(async () => {
-    const [casesR, subsR, partnersR] = await Promise.allSettled([
+    const [casesR, subsR, partnersR, ecoR] = await Promise.allSettled([
       axios.get(`${API}/admin-ops/operations/cases`),
       axios.get(`${API}/subscriptions`),
       axios.get(`${API}/partners/dashboard`),
+      axios.get(`${API}/ecosystem/metrics`),
     ]);
     if (!mounted.current) return;
 
@@ -37,21 +39,17 @@ export function useDashboardState({ pollMs = 5000 } = {}) {  // TEMP: 5s para de
       : [];
     const subscriptions = subsR.status === "fulfilled" ? (unwrap(subsR.value.data) || []) : [];
     const pd = partnersR.status === "fulfilled" ? (unwrap(partnersR.value.data) || {}) : {};
+    const ecosystem = ecoR.status === "fulfilled" ? ecoR.value.data : null;
 
-    const anyOk = [casesR, subsR, partnersR].some((r) => r.status === "fulfilled");
-    const firstErr = [casesR, subsR, partnersR].find((r) => r.status === "rejected")?.reason || null;
-
-    // DEBUG (temporal): confirma en consola que los datos del backend llegan.
-    // eslint-disable-next-line no-console
-    console.log("[PCL][DashboardState] casos:", cases.length, "| suscripciones:",
-      Array.isArray(subscriptions) ? subscriptions.length : 0, "| partners:", (pd.PARTNERS || []).length,
-      anyOk ? "" : "| TODAS fallaron (¿401? inicia sesión admin):", firstErr?.response?.status || firstErr?.message || "");
+    const anyOk = [casesR, subsR, partnersR, ecoR].some((r) => r.status === "fulfilled");
+    const firstErr = [casesR, subsR, partnersR, ecoR].find((r) => r.status === "rejected")?.reason || null;
 
     setState({
       cases,
       subscriptions: Array.isArray(subscriptions) ? subscriptions : [],
       partners: pd.PARTNERS || [],
       partnersKpis: pd.KPIS || {},
+      ecosystem,
       loading: false,
       error: anyOk ? null : firstErr,
       lastUpdated: Date.now(),

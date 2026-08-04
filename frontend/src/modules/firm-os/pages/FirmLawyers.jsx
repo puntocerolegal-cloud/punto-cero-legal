@@ -132,7 +132,7 @@ export function FirmLawyers() {
 
   const vm = buildTeamViewModel(lawyers);
   const searchVM = buildLawyerSearchViewModel(lawyers, query, filters);
-  const displayLawyers = filteredData.length > 0 ? filteredData : searchResults;
+  const displayLawyers = (query || Object.keys(filters || {}).length > 0) ? filteredData : searchResults;
   const exportVM = buildLawyersExportViewModel(displayLawyers, user);
   const lawyerPrefsVM = buildLawyerPreferences(preferences);
   const bulkVM = buildLawyersBulkViewModel(displayLawyers, selectedIds);

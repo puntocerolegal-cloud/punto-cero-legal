@@ -32,7 +32,7 @@ export function ReferralsDashboard() {
   return (
     <div className="space-y-8">
       <div className="rounded-xl border border-[#10b981]/30 bg-[#10b981]/[0.06] px-4 py-2.5 text-xs text-[#6ee7b7]">
-        Motor de Referidos · gana 1 mes gratis por cada referido que compre en sus primeros 15 días (acumulable) · datos de demostración.
+        Motor de Referidos · gana 1 mes gratis por cada referido que compre en sus primeros 15 días (acumulable).
       </div>
 
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

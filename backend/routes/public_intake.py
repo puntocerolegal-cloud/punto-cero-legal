@@ -11,6 +11,7 @@ from pydantic import BaseModel, EmailStr, Field
 from motor.motor_asyncio import AsyncIOMotorDatabase
 from utils.case_number_generator import generate_case_number, next_consultation_number
 from utils import notifier
+from services.user_identity_service import UserIdentityService
 
 router = APIRouter(prefix="/public", tags=["Public Intake"])
 
@@ -136,31 +137,38 @@ async def lawyer_application(payload: LawyerApplication, db: AsyncIOMotorDatabas
             raise HTTPException(409, "Ya existe una solicitud con este correo. Revise su bandeja para el seguimiento.")
         raise HTTPException(409, "Este correo ya está registrado en la plataforma.")
 
-    now = datetime.utcnow()
-    user_doc = {
-        "email": payload.email,
-        "password_hash": None,  # se asigna tras aprobación (admin envía invitación / setea temporal)
-        "full_name": _with_dr(payload.full_name),
-        "role": "lawyer",
-        "status": "PENDING_VERIFICATION",
-        "is_verified": False,
-        "is_online": False,
-        "phone": payload.phone,
-        "country": payload.country,
-        "city": payload.city,
-        "specialty": payload.specialty,
-        "experience_years": None,  # texto libre — se parseará luego
-        "description": payload.experience,
-        "bar_number": payload.bar_number,
-        "firm_name": payload.firm_name,
-        "id_document": payload.id_document,
-        "source": "landing_application",
-        "private_notes": "",
-        "created_at": now,
-        "updated_at": now,
-    }
-    res = await db.users.insert_one(user_doc)
-    candidate_id = str(res.inserted_id)
+    result = await UserIdentityService.create_user(
+        db,
+        email=payload.email,
+        full_name=_with_dr(payload.full_name),
+        password_hash="pending_approval",
+        role="lawyer",
+        registration_source="legal",
+        phone=payload.phone,
+        country=payload.country,
+        specialty=payload.specialty,
+        bar_number=payload.bar_number,
+        firm_name=payload.firm_name,
+        id_document=payload.id_document,
+        extra_fields={
+            "city": payload.city,
+            "is_online": False,
+            "description": payload.experience,
+            "source": "landing_application",
+            "private_notes": "",
+        },
+    )
+    candidate_id = result["user_id"]
+
+    # Enviar email de confirmacion al solicitante
+    try:
+        notifier.send_email_admission_received(
+            to_email=payload.email,
+            full_name=_with_dr(payload.full_name),
+            firm_name=payload.firm_name,
+        )
+    except Exception:
+        pass
 
     await notifier.create_app_notification(
         db, target="admin", type="new_lawyer_application",

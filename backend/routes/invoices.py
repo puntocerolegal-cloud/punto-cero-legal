@@ -33,16 +33,18 @@ STATUS_VALUES = ("draft", "sent", "paid", "overdue", "cancelled")
 
 
 class InvoiceIn(BaseModel):
-    lawyer_id: str
+    lawyer_id: Optional[str] = None
     client_id: Optional[str] = None
     case_id: Optional[str] = None
     client_name: str = Field(..., min_length=2, max_length=160)
+    concept: Optional[str] = None
     amount: float = Field(..., gt=0)
-    description: Optional[str] = None          # descripción del servicio prestado
-    service_date: Optional[str] = None         # fecha del servicio (ISO)
-    hours: Optional[float] = None              # horas facturadas
-    hourly_rate: Optional[float] = None        # honorarios por hora
-    due_date: Optional[str] = None             # ISO date
+    currency: str = "USD"
+    description: Optional[str] = None
+    service_date: Optional[str] = None
+    hours: Optional[float] = None
+    hourly_rate: Optional[float] = None
+    due_date: Optional[str] = None
     status: str = "draft"
 
 
@@ -105,15 +107,16 @@ async def _next_invoice_number(lawyer_id: str, db: AsyncIOMotorDatabase) -> str:
 
 @router.get("/", response_model=List[dict])
 async def list_invoices(
-    lawyer_id: str,
+    lawyer_id: Optional[str] = None,
     status: Optional[str] = None,
     current_user: dict = Depends(get_current_user),
     db: AsyncIOMotorDatabase = Depends(get_db)
 ):
-    q = {
-        "lawyer_id": lawyer_id,
-        "organization_id": current_user.get("organization_id")
-    }
+    q = {"organization_id": current_user.get("organization_id")}
+    if lawyer_id:
+        q["lawyer_id"] = lawyer_id
+    else:
+        q["lawyer_id"] = str(current_user["_id"])
     if status and status != "all":
         q["status"] = status
     docs = await db.invoices.find(q).sort("created_at", -1).to_list(1000)
@@ -134,19 +137,21 @@ async def create_invoice(
             due = datetime.fromisoformat(payload.due_date.replace("Z", "+00:00"))
         except Exception:
             due = None
+    lawyer_id = payload.lawyer_id or str(current_user["_id"])
     doc = {
         "organization_id": current_user.get("organization_id"),
-        "lawyer_id": payload.lawyer_id,
+        "lawyer_id": lawyer_id,
         "client_id": payload.client_id,
         "case_id": payload.case_id,
         "client_name": payload.client_name,
         "amount": payload.amount,
-        "description": payload.description,
+        "currency": payload.currency,
+        "description": payload.description or payload.concept,
         "service_date": _parse_iso(payload.service_date),
         "hours": payload.hours,
         "hourly_rate": payload.hourly_rate,
         "status": payload.status,
-        "invoice_number": await _next_invoice_number(payload.lawyer_id, db),
+        "invoice_number": await _next_invoice_number(lawyer_id, db),
         "issue_date": datetime.utcnow(),
         "due_date": due,
         "created_at": datetime.utcnow(),
@@ -234,6 +239,7 @@ async def attach_payment_proof(
     invoice_id: str,
     mark_paid: str = Form("true"),
     file: UploadFile = File(...),
+    current_user: dict = Depends(get_current_user),
     db: AsyncIOMotorDatabase = Depends(get_db),
 ):
     """Adjunta el comprobante de pago de una factura (imagen/PDF) y, opcionalmente,
@@ -245,9 +251,19 @@ async def attach_payment_proof(
         raise HTTPException(400, "Archivo vacío.")
     if len(data) > 10 * 1024 * 1024:
         raise HTTPException(400, "El archivo supera los 10 MB.")
-    inv = await db.invoices.find_one({"_id": ObjectId(invoice_id)})
+    
+    # Validar que la factura pertenece a la organización del usuario
+    inv = await db.invoices.find_one({
+        "_id": ObjectId(invoice_id),
+        "organization_id": current_user.get("organization_id")
+    })
     if not inv:
         raise HTTPException(404, "Factura no encontrada")
+    
+    # Validar ownership: solo el abogado propietario o admin pueden adjuntar comprobante
+    user_id = str(current_user["_id"])
+    if inv.get("lawyer_id") != user_id and current_user.get("role") not in ["admin", "admin_general"]:
+        raise HTTPException(403, "No autorizado")
 
     proof = {
         "filename": file.filename, "content_type": file.content_type,
@@ -263,11 +279,20 @@ async def attach_payment_proof(
 
 
 @router.get("/{invoice_id}/proof", response_model=dict)
-async def get_payment_proof(invoice_id: str, db: AsyncIOMotorDatabase = Depends(get_db)):
+async def get_payment_proof(invoice_id: str, current_user: dict = Depends(get_current_user), db: AsyncIOMotorDatabase = Depends(get_db)):
     """Devuelve el comprobante de pago adjunto (para vista previa/descarga)."""
-    inv = await db.invoices.find_one({"_id": ObjectId(invoice_id)})
+    # Validar que la factura pertenece a la organización del usuario
+    inv = await db.invoices.find_one({
+        "_id": ObjectId(invoice_id),
+        "organization_id": current_user.get("organization_id")
+    })
     if not inv or not inv.get("payment_proof"):
         raise HTTPException(404, "Sin comprobante")
+    
+    # Validar ownership: solo el abogado propietario o admin pueden ver el comprobante
+    user_id = str(current_user["_id"])
+    if inv.get("lawyer_id") != user_id and current_user.get("role") not in ["admin", "admin_general"]:
+        raise HTTPException(403, "No autorizado")
     p = inv["payment_proof"]
     return {"filename": p.get("filename"), "content_type": p.get("content_type"), "content_b64": p.get("content_b64")}
 
@@ -303,14 +328,23 @@ async def _create_mp_preference(invoice: dict, token: str) -> dict:
 
 
 @router.post("/{invoice_id}/pay-link", response_model=dict)
-async def create_payment_link(invoice_id: str, db: AsyncIOMotorDatabase = Depends(get_db)):
+async def create_payment_link(invoice_id: str, current_user: dict = Depends(get_current_user), db: AsyncIOMotorDatabase = Depends(get_db)):
     """
     Genera un link de cobro MercadoPago para que el CLIENTE pague la factura.
     Si MP_ACCESS_TOKEN no está configurado, genera un link simulado (igual que payment.py).
     """
-    invoice = await db.invoices.find_one({"_id": ObjectId(invoice_id)})
+    # Validar que la factura pertenece a la organización del usuario
+    invoice = await db.invoices.find_one({
+        "_id": ObjectId(invoice_id),
+        "organization_id": current_user.get("organization_id")
+    })
     if not invoice:
         raise HTTPException(404, "Factura no encontrada")
+    
+    # Validar ownership: solo el abogado propietario o admin pueden generar link de pago
+    user_id = str(current_user["_id"])
+    if invoice.get("lawyer_id") != user_id and current_user.get("role") not in ["admin", "admin_general"]:
+        raise HTTPException(403, "No autorizado")
 
     token = os.environ.get("MP_ACCESS_TOKEN")
     if token:
@@ -341,8 +375,21 @@ async def create_payment_link(invoice_id: str, db: AsyncIOMotorDatabase = Depend
 
 
 @router.post("/{invoice_id}/mark-paid", response_model=dict)
-async def mark_invoice_paid(invoice_id: str, db: AsyncIOMotorDatabase = Depends(get_db)):
+async def mark_invoice_paid(invoice_id: str, current_user: dict = Depends(get_current_user), db: AsyncIOMotorDatabase = Depends(get_db)):
     """Marca manualmente una factura como pagada (cobro fuera de línea o confirmación)."""
+    # Validar que la factura pertenece a la organización del usuario
+    invoice = await db.invoices.find_one({
+        "_id": ObjectId(invoice_id),
+        "organization_id": current_user.get("organization_id")
+    })
+    if not invoice:
+        raise HTTPException(404, "Factura no encontrada")
+    
+    # Validar ownership: solo el abogado propietario o admin pueden marcar como pagada
+    user_id = str(current_user["_id"])
+    if invoice.get("lawyer_id") != user_id and current_user.get("role") not in ["admin", "admin_general"]:
+        raise HTTPException(403, "No autorizado")
+    
     res = await db.invoices.update_one(
         {"_id": ObjectId(invoice_id)},
         {"$set": {"status": "paid", "paid_date": datetime.utcnow(), "updated_at": datetime.utcnow()}},
@@ -358,13 +405,27 @@ async def mercadopago_webhook(request: Request, db: AsyncIOMotorDatabase = Depen
     """
     Webhook de MercadoPago. Cuando un pago es aprobado, marca la factura pagada
     usando external_reference (= invoice_id). Tolerante a notificaciones de prueba.
+    
+    NOTA DE SEGURIDAD: Este webhook debería validar la firma HMAC de MercadoPago
+    para confirmar la autenticidad del mensaje. Actualmente se recomienda implementar
+    la validación de firma usando MP_WEBHOOK_SECRET cuando esté disponible.
     """
     token = os.environ.get("MP_ACCESS_TOKEN")
+    
+    # Leer el cuerpo como bytes para validación de firma (futuro)
+    body_bytes = await request.body()
     try:
         body = await request.json()
     except Exception:
         body = {}
     params = dict(request.query_params)
+    
+    # TODO: Implementar validación de firma HMAC cuando MP_WEBHOOK_SECRET esté configurado
+    # webhook_secret = os.environ.get("MP_WEBHOOK_SECRET")
+    # if webhook_secret:
+    #     signature = request.headers.get("x-signature", "")
+    #     if not validate_mp_signature(body_bytes, signature, webhook_secret):
+    #         raise HTTPException(403, "Firma de webhook inválida")
 
     topic = body.get("type") or params.get("type") or params.get("topic")
     payment_id = (body.get("data") or {}).get("id") or params.get("id") or params.get("data.id")

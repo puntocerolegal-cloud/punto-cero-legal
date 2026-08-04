@@ -14,58 +14,66 @@ import {
   Gift, Bell, Bot, Sparkles, Lock, Megaphone, FolderKanban, Globe, TrendingUp, Brain, Briefcase, Zap, Cpu, Activity,
 } from "lucide-react";
 
-// ── Grupos del Sidebar (Flujo de Valor) con codificación de color ──
-//   operaciones=Cian · negocio=Oro · red=Violeta · sistema=Gris
+// ── Grupos del Sidebar (Administrador Global — Centro de Operaciones) ──
+//   operacion=Cian · negocio=Oro · ecosistema=Violeta · inteligencia=Esmeralda · sistema=Gris
 export const MODULE_GROUPS = [
-  { key: "operaciones", label: "Operaciones",   accent: "#06b6d4" },
-  { key: "negocio",     label: "Negocio",       accent: "#f59e0b" },
-  { key: "red",         label: "Red y Talento", accent: "#8b5cf6" },
-  { key: "sistema",     label: "Sistema",       accent: "#64748b" },
+  { key: "operacion",     label: "Operación",      accent: "#06b6d4" },
+  { key: "negocio",       label: "Negocio",        accent: "#f59e0b" },
+  { key: "ecosistema",    label: "Ecosistema",     accent: "#8b5cf6" },
+  { key: "inteligencia",  label: "Inteligencia",   accent: "#10b981" },
+  { key: "sistema",       label: "Sistema",        accent: "#64748b" },
 ];
 
 // ── Módulos del System OS (orden = orden en el Sidebar, agrupado por `group`) ──
 // requiredFeature: feature de plan exigida (null = solo rol). group: ver MODULE_GROUPS.
-// visibleToRoles: FASE 6 — array de roles que pueden ver el módulo.
+// visibleToRoles: array de roles que pueden ver el módulo.
 export const MODULE_REGISTRY = [
-  // OPERACIONES (Cian)
-  { key: "executive",     label: "Punto Cero System OS",  to: "/admin",                     icon: LayoutDashboard, end: true, area: "os", group: "operaciones", requiredFeature: null, flag: null, visibleToRoles: ["admin", "admin_general"] },
-  { key: "financial-os",  label: "Financial OS",          to: "/admin/financial-os",        icon: CreditCard,      area: "os", group: "operaciones", requiredFeature: null, flag: null, visibleToRoles: ["admin", "admin_general"] },
-  { key: "ai-legal",      label: "AI Legal Autopilot",    to: "/admin/ai-copilot",          icon: Brain,           area: "os", group: "operaciones", requiredFeature: null, flag: null, visibleToRoles: ["admin", "admin_general"] },
-  { key: "autonomous-os", label: "Autonomous & Global Legal OS", to: "/admin/autonomous-control",  icon: Zap,             area: "os", group: "operaciones", requiredFeature: null, flag: null, visibleToRoles: ["admin", "admin_general"] },
-  { key: "legal-os",      label: "Legal Operating System", to: "/admin/legal-os",           icon: Cpu,             area: "os", group: "operaciones", requiredFeature: null, flag: null, visibleToRoles: ["admin", "admin_general"] },
-  { key: "firms",         label: "Directorio de Firmas",  to: "/admin/firms",              icon: Building2,       area: "os", group: "operaciones", requiredFeature: null, flag: null, visibleToRoles: ["admin", "admin_general"] },
-  { key: "firm",          label: "Dashboard de Firma",    to: "/admin/firm-dashboard",      icon: Building2,       area: "os", group: "operaciones", requiredFeature: null, flag: null, visibleToRoles: ["admin", "admin_general"] },
-  { key: "sales-command", label: "Sales Command Center",  to: "/admin/sales-command-center", icon: TrendingUp,      area: "os", group: "operaciones", requiredFeature: null, flag: null, visibleToRoles: ["admin", "admin_general"] },
-  { key: "ai-copilot",    label: "Copiloto IA",          to: "/admin/ai-command-center",   icon: Bot,             area: "os", group: "operaciones", requiredFeature: null, flag: null, visibleToRoles: ["admin"] },
-  { key: "master",        label: "Control Maestro",       to: "/admin/master",              icon: ShieldCheck,     area: "os", group: "operaciones", requiredFeature: null, flag: null, visibleToRoles: ["admin"] },
-  { key: "cases-portal",  label: "Portal de Casos",       to: "/admin/cases-portal",        icon: FolderKanban,    area: "os", group: "operaciones", requiredFeature: null, flag: null, visibleToRoles: ["admin", "admin_general", "lawyer"] },
-  { key: "sales-room",    label: "Directorio de Abogados",    to: "/admin/sales-room",          icon: Megaphone,       area: "os", group: "operaciones", requiredFeature: null, flag: null, visibleToRoles: ["admin", "admin_general", "socio_comercial"] },
-  { key: "countries",     label: "Segmentación por Países", to: "/admin/countries",         icon: Globe,           area: "os", group: "operaciones", requiredFeature: null, flag: null, visibleToRoles: ["admin"] },
-  { key: "analytics",     label: "Analytics Empresarial", to: "/admin/analytics",           icon: BarChart3,       area: "os", group: "operaciones", requiredFeature: null, flag: "ENABLE_ANALYTICS_API", visibleToRoles: ["admin", "admin_general"] },
-  // NEGOCIO (Oro)
-  { key: "subscriptions", label: "Suscripciones",         to: "/admin/subscriptions",       icon: CreditCard,      area: "os", group: "negocio", requiredFeature: null, flag: "ENABLE_SUBSCRIPTIONS_API", visibleToRoles: ["admin", "admin_general"] },
-  { key: "plans",         label: "Planes",                to: "/admin/plans",               icon: Tag,             area: "os", group: "negocio", requiredFeature: null, flag: "ENABLE_PLANS_API", visibleToRoles: ["admin", "admin_general"] },
-  { key: "subscription-center", label: "Centro de Suscripciones", to: "/admin/subscription-center", icon: BadgeCheck, area: "os", group: "negocio", requiredFeature: null, flag: "ENABLE_SUBSCRIPTION_CENTER_API", visibleToRoles: ["admin", "admin_general", "socio_comercial", "lawyer"] },
-  { key: "billing",       label: "Facturación y Contabilidad", to: "/admin/billing",        icon: Receipt,         area: "os", group: "negocio", requiredFeature: null, flag: "ENABLE_BILLING_API", visibleToRoles: ["admin", "admin_general"] },
-  { key: "commercial-ai", label: "IA Comercial",          to: "/admin/commercial-ai",       icon: Bot,             area: "os", group: "negocio", requiredFeature: null, flag: "ENABLE_COMMERCIAL_AI_API", visibleToRoles: ["admin", "admin_general", "socio_comercial"] },
-  { key: "notifications", label: "Notificaciones",        to: "/admin/notifications",       icon: Bell,            area: "os", group: "negocio", requiredFeature: null, flag: "ENABLE_NOTIFICATIONS_API", visibleToRoles: ["admin", "admin_general", "socio_comercial", "lawyer"] },
-  // RED Y TALENTO (Violeta)
-  { key: "partners",      label: "Red de Agentes",    to: "/admin/partners",            icon: Handshake,       area: "os", group: "red", requiredFeature: null, flag: "ENABLE_PARTNERS_API", visibleToRoles: ["admin", "admin_general"] },
-  { key: "organizations", label: "Organizaciones",        to: "/admin/organizations",       icon: Building2,       area: "os", group: "red", requiredFeature: null, flag: "ENABLE_ORGANIZATIONS_API", visibleToRoles: ["admin"] },
-  { key: "users",         label: "Usuarios",              to: "/admin/users",               icon: UsersRound,      area: "os", group: "red", requiredFeature: null, flag: "ENABLE_USERS_API", visibleToRoles: ["admin", "admin_general"] },
-  { key: "referrals",     label: "Referidos",             to: "/admin/referrals",           icon: Gift,            area: "os", group: "red", requiredFeature: null, flag: "ENABLE_REFERRALS_API", visibleToRoles: ["admin", "admin_general", "socio_comercial", "lawyer"] },
-  { key: "implementations", label: "Implementaciones",    to: "/admin/implementations",     icon: Rocket,          area: "os", group: "red", requiredFeature: null, flag: "ENABLE_IMPLEMENTATIONS_API", visibleToRoles: ["admin"] },
-  { key: "verticals",     label: "Verticales",            to: "/admin/verticals",           icon: Layers,          area: "os", group: "red", requiredFeature: null, flag: "ENABLE_VERTICALS_API", visibleToRoles: ["admin"] },
-  // SISTEMA (Gris)
-  { key: "roles",         label: "Roles",                 to: "/admin/roles",               icon: ShieldCheck,     area: "os", group: "sistema", requiredFeature: null, flag: "ENABLE_ROLES_API", visibleToRoles: ["admin"] },
-  { key: "permissions",   label: "Permisos",              to: "/admin/permissions",         icon: KeyRound,        area: "os", group: "sistema", requiredFeature: null, flag: "ENABLE_PERMISSIONS_API", visibleToRoles: ["admin"] },
-  { key: "inventory",     label: "Inventario SaaS",       to: "/admin/inventory",           icon: Boxes,           area: "os", group: "sistema", requiredFeature: null, flag: "ENABLE_INVENTORY_API", visibleToRoles: ["admin"] },
-  // Ruta técnica: protegida por SupportAccessGate (requiere token de soporte).
-  { key: "security",      label: "Seguridad",             to: "/admin/security",            icon: ShieldCheck,     area: "os", group: "sistema", requiredFeature: null, flag: null, requiresSupportToken: true, visibleToRoles: ["admin"] },
-  // Panel emisor de tokens (NO requiere token: es quien los genera/revoca).
-  { key: "support-access", label: "Accesos de Soporte",   to: "/admin/support-access",      icon: Lock,            area: "os", group: "sistema", requiredFeature: null, flag: null, visibleToRoles: ["admin"] },
-  // Dashboard de Observabilidad: lectura de observability store en tiempo real.
-  { key: "observability", label: "Observability",         to: "/admin/observability",       icon: Activity,        area: "os", group: "sistema", requiredFeature: null, flag: null, visibleToRoles: ["admin"] },
+  // ═══ OPERACIÓN (Cian) ═══
+  { key: "executive",          label: "Executive Dashboard",       to: "/admin",                       icon: LayoutDashboard, end: true, area: "os", group: "operacion", requiredFeature: null, flag: null, visibleToRoles: ["admin", "admin_general"] },
+  { key: "sales-command",      label: "Sales Center",              to: "/admin/sales-command-center",  icon: TrendingUp,      area: "os", group: "operacion", requiredFeature: null, flag: null, visibleToRoles: ["admin", "admin_general"] },
+  { key: "sales-room",         label: "Red Profesional",           to: "/admin/sales-room",            icon: Megaphone,       area: "os", group: "operacion", requiredFeature: null, flag: null, visibleToRoles: ["admin", "admin_general", "socio_comercial"] },
+  { key: "admission-requests", label: "Solicitudes",               to: "/admin/admission-requests",    icon: BadgeCheck,      area: "os", group: "operacion", requiredFeature: null, flag: null, visibleToRoles: ["admin", "admin_general"] },
+  { key: "master",             label: "Control Maestro",           to: "/admin/master",                icon: ShieldCheck,     area: "os", group: "operacion", requiredFeature: null, flag: null, visibleToRoles: ["admin"] },
+  { key: "countries",          label: "Segmentación LATAM",        to: "/admin/countries",             icon: Globe,           area: "os", group: "operacion", requiredFeature: null, flag: null, visibleToRoles: ["admin"] },
+
+  // ═══ NEGOCIO (Oro) ═══
+  { key: "subscription-center", label: "Suscripciones & Planes",  to: "/admin/subscription-center",   icon: CreditCard,      area: "os", group: "negocio", requiredFeature: null, flag: "ENABLE_SUBSCRIPTION_CENTER_API", visibleToRoles: ["admin", "admin_general", "socio_comercial", "lawyer"] },
+  { key: "billing",             label: "Facturación",             to: "/admin/billing",               icon: Receipt,         area: "os", group: "negocio", requiredFeature: null, flag: "ENABLE_BILLING_API", visibleToRoles: ["admin", "admin_general"] },
+  { key: "referrals",           label: "Referidos & Comisiones",  to: "/admin/referrals",             icon: Gift,            area: "os", group: "negocio", requiredFeature: null, flag: "ENABLE_REFERRALS_API", visibleToRoles: ["admin", "admin_general", "socio_comercial", "lawyer"] },
+  { key: "commercial-ai",       label: "IA Comercial",            to: "/admin/commercial-ai",         icon: Bot,             area: "os", group: "negocio", requiredFeature: null, flag: "ENABLE_COMMERCIAL_AI_API", visibleToRoles: ["admin", "admin_general", "socio_comercial"] },
+
+  // ═══ ECOSISTEMA (Violeta) ═══
+  { key: "partners",       label: "Red de Agentes",    to: "/admin/partners",         icon: Handshake,   area: "os", group: "ecosistema", requiredFeature: null, flag: "ENABLE_PARTNERS_API", visibleToRoles: ["admin", "admin_general"] },
+  { key: "users",          label: "Usuarios",         to: "/admin/users",            icon: UsersRound,  area: "os", group: "ecosistema", requiredFeature: null, flag: "ENABLE_USERS_API", visibleToRoles: ["admin", "admin_general"] },
+  { key: "organizations",  label: "Organizaciones",   to: "/admin/organizations",    icon: Building2,   area: "os", group: "ecosistema", requiredFeature: null, flag: "ENABLE_ORGANIZATIONS_API", visibleToRoles: ["admin"] },
+  { key: "verticals",      label: "Verticales",       to: "/admin/verticals",        icon: Layers,      area: "os", group: "ecosistema", requiredFeature: null, flag: "ENABLE_VERTICALS_API", visibleToRoles: ["admin"] },
+  { key: "implementations", label: "Despliegues",     to: "/admin/implementations",  icon: Rocket,      area: "os", group: "ecosistema", requiredFeature: null, flag: "ENABLE_IMPLEMENTATIONS_API", visibleToRoles: ["admin"] },
+
+  // ═══ INTELIGENCIA (Esmeralda) ═══
+  { key: "analytics",      label: "Analytics",            to: "/admin/analytics",           icon: BarChart3,   area: "os", group: "inteligencia", requiredFeature: null, flag: "ENABLE_ANALYTICS_API", visibleToRoles: ["admin", "admin_general"] },
+  { key: "financial-os",   label: "Financial OS",         to: "/admin/financial-os",        icon: CreditCard,  area: "os", group: "inteligencia", requiredFeature: null, flag: null, visibleToRoles: ["admin", "admin_general"] },
+  { key: "ai-copilot",     label: "IA & Automatización",  to: "/admin/ai-command-center",   icon: Brain,       area: "os", group: "inteligencia", requiredFeature: null, flag: null, visibleToRoles: ["admin"] },
+
+  // ═══ SISTEMA (Gris) ═══
+  { key: "roles",          label: "Roles",                to: "/admin/roles",            icon: ShieldCheck, area: "os", group: "sistema", requiredFeature: null, flag: "ENABLE_ROLES_API", visibleToRoles: ["admin"] },
+  { key: "permissions",    label: "Permisos",             to: "/admin/permissions",      icon: KeyRound,    area: "os", group: "sistema", requiredFeature: null, flag: "ENABLE_PERMISSIONS_API", visibleToRoles: ["admin"] },
+  { key: "security",       label: "Seguridad",            to: "/admin/security",         icon: ShieldCheck, area: "os", group: "sistema", requiredFeature: null, flag: null, visibleToRoles: ["admin"] },
+  { key: "inventory",      label: "Inventario SaaS",      to: "/admin/inventory",        icon: Boxes,       area: "os", group: "sistema", requiredFeature: null, flag: "ENABLE_INVENTORY_API", visibleToRoles: ["admin"] },
+  { key: "observability",  label: "Observability",        to: "/admin/observability",    icon: Activity,    area: "os", group: "sistema", requiredFeature: null, flag: null, visibleToRoles: ["admin"] },
+  { key: "support-access", label: "Accesos de Soporte",   to: "/admin/support-access",   icon: Lock,        area: "os", group: "sistema", requiredFeature: null, flag: null, visibleToRoles: ["admin"] },
+
+  // ── Módulos ocultos del menú admin (rutas funcionales, accesibles directamente) ──
+  // Pertenecen a dashboards de verticales. No aparecen en el sidebar del Admin Global.
+  { key: "legal-os",       label: "Legal Operating System", to: "/admin/legal-os",          icon: Cpu,         area: "vertical", group: null, requiredFeature: null, flag: null, visibleToRoles: ["admin", "admin_general"] },
+  { key: "firm",           label: "Dashboard de Firma",     to: "/admin/firm-dashboard",    icon: Building2,   area: "vertical", group: null, requiredFeature: null, flag: null, visibleToRoles: ["admin", "admin_general"] },
+  { key: "cases-portal",   label: "Portal de Casos",        to: "/admin/cases-portal",      icon: FolderKanban, area: "vertical", group: null, requiredFeature: null, flag: null, visibleToRoles: ["admin", "admin_general", "lawyer"] },
+  { key: "firms",          label: "Directorio de Firmas",   to: "/admin/firms",             icon: Building2,   area: "vertical", group: null, requiredFeature: null, flag: null, visibleToRoles: ["admin", "admin_general"] },
+  // Rutas legacy unificadas (mantienen accesibilidad directa)
+  { key: "ai-legal",       label: "AI Legal Autopilot",     to: "/admin/ai-copilot",        icon: Brain,       area: "vertical", group: null, requiredFeature: null, flag: null, visibleToRoles: ["admin", "admin_general"] },
+  { key: "autonomous-os",  label: "Autonomous Control",     to: "/admin/autonomous-control", icon: Zap,        area: "vertical", group: null, requiredFeature: null, flag: null, visibleToRoles: ["admin", "admin_general"] },
+  { key: "subscriptions",  label: "Suscripciones",          to: "/admin/subscriptions",     icon: CreditCard,  area: "vertical", group: null, requiredFeature: null, flag: "ENABLE_SUBSCRIPTIONS_API", visibleToRoles: ["admin", "admin_general"] },
+  { key: "plans",          label: "Planes",                 to: "/admin/plans",             icon: Tag,         area: "vertical", group: null, requiredFeature: null, flag: "ENABLE_PLANS_API", visibleToRoles: ["admin", "admin_general"] },
+  { key: "notifications",  label: "Notificaciones",         to: "/admin/notifications",     icon: Bell,        area: "vertical", group: null, requiredFeature: null, flag: "ENABLE_NOTIFICATIONS_API", visibleToRoles: ["admin", "admin_general", "socio_comercial", "lawyer"] },
 ];
 
 // ── Features de las verticales (consumidas por FeatureGate/useEntitlement) ──
@@ -81,7 +89,7 @@ export const LEGAL_MODULES = [
   { key: "meetings",  to: "/dashboard/meetings",  requiredFeature: "video" },
 ];
 
-/** Módulos del Sidebar del OS (en orden). */
+/** Módulos del Sidebar del OS (en orden). Solo los de area="os" aparecen. */
 export function getOsModules() {
   return MODULE_REGISTRY.filter((m) => m.area === "os");
 }

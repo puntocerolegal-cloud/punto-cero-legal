@@ -24,10 +24,9 @@ export function BillingDashboard() {
     MONTHLY_BILLING, PAID_VS_PENDING, BILLING_BY_VERTICAL,
   } = data;
 
-  // Manejadores de estado (datos reales de Mongo): Cargando / Error / Estado Cero.
-  const isEmpty = !(INVOICES && INVOICES.length);
-  if (loading || error || isEmpty) {
-    return <ConnectionState loading={loading} error={error} empty={isEmpty} title="Facturación Global" />;
+  // Manejadores de estado (datos reales de Mongo): Cargando / Error.
+  if (loading || error) {
+    return <ConnectionState loading={loading} error={error} empty={false} title="Facturación Global" />;
   }
   const kpis = [
     { title: "Facturación total", value: money(KPIS.totalBilled), icon: DollarSign, accent: "#10b981" },
@@ -50,7 +49,7 @@ export function BillingDashboard() {
   return (
     <div className="space-y-8">
       <div className="rounded-xl border border-[#10b981]/30 bg-[#10b981]/[0.06] px-4 py-2.5 text-xs text-[#6ee7b7]">
-        Centro financiero unificado · consolida Suscripciones · Implementaciones · Organizaciones · datos de demostración (sin backend conectado).
+        Centro financiero unificado · consolida Suscripciones · Implementaciones · Organizaciones.
       </div>
 
       {/* KPIs */}

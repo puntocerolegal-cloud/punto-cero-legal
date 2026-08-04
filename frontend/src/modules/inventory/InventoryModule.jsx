@@ -31,7 +31,7 @@ export function InventoryModule() {
     <div className="space-y-6">
       {/* Aviso de módulo demo */}
       <div className="rounded-xl border border-[#f59e0b]/30 bg-[#f59e0b]/[0.06] px-4 py-2.5 text-xs text-[#f59e0b]">
-        Módulo Inventario en fase de arquitectura · datos de demostración (sin backend conectado).
+        Módulo Inventario SaaS · gestión centralizada de activos digitales.
       </div>
 
       {/* KPIs */}

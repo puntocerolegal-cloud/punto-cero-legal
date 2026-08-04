@@ -215,7 +215,9 @@ async def mark_pending_payment(candidate_id: str, admin=Depends(get_admin), db: 
 
 @router.put("/sales/candidates/{candidate_id}/notes")
 async def update_candidate_notes(candidate_id: str, payload: dict, admin=Depends(get_admin), db: AsyncIOMotorDatabase = Depends(get_db)):
-    notes = (payload or {}).get("private_notes", "")
+    from models.request_schemas import UpdateCandidateNotesRequest
+    validated = UpdateCandidateNotesRequest(**(payload or {}))
+    notes = validated.private_notes
     await db.users.update_one(
         {"_id": ObjectId(candidate_id)},
         {"$set": {"private_notes": notes, "updated_at": datetime.utcnow()}},
@@ -242,9 +244,9 @@ async def get_candidate_chat(candidate_id: str, admin=Depends(get_admin), db: As
 
 @router.post("/sales/candidates/{candidate_id}/chat")
 async def send_candidate_chat(candidate_id: str, payload: dict, admin=Depends(get_admin), db: AsyncIOMotorDatabase = Depends(get_db)):
-    content = (payload or {}).get("content", "").strip()
-    if not content:
-        raise HTTPException(400, "Mensaje vacío")
+    from models.request_schemas import SendCandidateChatRequest
+    validated = SendCandidateChatRequest(**(payload or {}))
+    content = validated.content
     msg = {
         "candidate_id": candidate_id,
         "from_admin": True,
@@ -295,8 +297,11 @@ async def list_operations_cases(
     db: AsyncIOMotorDatabase = Depends(get_db),
 ):
     # Devolución automática (3h sin aceptar) antes de listar la cola del admin.
-    from routes.cases import auto_return_expired
-    await auto_return_expired(db)
+    try:
+        from routes.cases import auto_return_expired
+        await auto_return_expired(db)
+    except Exception:
+        pass
 
     query = {}
     if priority and priority != "all":
@@ -341,13 +346,13 @@ async def _serialize_case(c: dict, db) -> dict:
         "decline_reason": c.get("decline_reason"),
         "status": c.get("status", "open"),
         "estado": c.get("estado"),
-        "lawyer_id": c.get("lawyer_id"),
+        "lawyer_id": str(c["lawyer_id"]) if c.get("lawyer_id") else None,
         "lawyer_name": lawyer_name,
         "lawyer_phone": lawyer_phone,
         "lawyer_email": lawyer_email,
         "lawyer_country": lawyer_country,
         # Datos del cliente — visibilidad total (email/teléfono/país/ciudad).
-        "client_id": c.get("client_id"),
+        "client_id": str(c["client_id"]) if c.get("client_id") else None,
         "client_name": client_name or c.get("client_name", "Cliente"),
         "client_phone": client_phone or c.get("client_phone"),
         "client_email": client_email or c.get("client_email"),
@@ -428,9 +433,9 @@ async def auto_assign_case(case_id: str, admin=Depends(get_admin), db: AsyncIOMo
 
 @router.post("/operations/cases/{case_id}/assign")
 async def manual_assign_case(case_id: str, payload: dict, admin=Depends(get_admin), db: AsyncIOMotorDatabase = Depends(get_db)):
-    lawyer_id = (payload or {}).get("lawyer_id")
-    if not lawyer_id:
-        raise HTTPException(400, "lawyer_id requerido")
+    from models.request_schemas import ManualAssignCaseRequest
+    validated = ManualAssignCaseRequest(**(payload or {}))
+    lawyer_id = validated.lawyer_id
     lawyer = await db.users.find_one({"_id": ObjectId(lawyer_id)})
     if not lawyer:
         raise HTTPException(404, "Abogado no encontrado")
@@ -469,7 +474,9 @@ async def mark_case_attended(case_id: str, admin=Depends(get_admin), db: AsyncIO
 
 @router.put("/operations/cases/{case_id}/notes")
 async def case_private_notes(case_id: str, payload: dict, admin=Depends(get_admin), db: AsyncIOMotorDatabase = Depends(get_db)):
-    notes = (payload or {}).get("private_notes", "")
+    from models.request_schemas import CasePrivateNotesRequest
+    validated = CasePrivateNotesRequest(**(payload or {}))
+    notes = validated.private_notes
     await db.cases.update_one(
         {"_id": ObjectId(case_id)},
         {"$set": {"private_notes": notes, "updated_at": datetime.utcnow()}},
@@ -479,7 +486,9 @@ async def case_private_notes(case_id: str, payload: dict, admin=Depends(get_admi
 
 @router.put("/operations/cases/{case_id}/priority")
 async def update_case_priority(case_id: str, payload: dict, admin=Depends(get_admin), db: AsyncIOMotorDatabase = Depends(get_db)):
-    priority_label = (payload or {}).get("priority_label", "media")
+    from models.request_schemas import UpdateCasePriorityRequest
+    validated = UpdateCasePriorityRequest(**(payload or {}))
+    priority_label = validated.priority_label
     if priority_label not in {"alta", "media", "baja"}:
         raise HTTPException(400, "priority_label inválido")
     await db.cases.update_one(
@@ -501,9 +510,11 @@ async def list_talent(admin=Depends(get_admin), db: AsyncIOMotorDatabase = Depen
 
 @router.put("/talent/{lawyer_id}")
 async def update_talent(lawyer_id: str, payload: dict, admin=Depends(get_admin), db: AsyncIOMotorDatabase = Depends(get_db)):
+    from models.request_schemas import UpdateTalentRequest
+    validated = UpdateTalentRequest(**(payload or {}))
     require_admin_general(admin)
     allowed = {"full_name", "phone", "country", "specialty", "bar_number", "firm_name", "id_document", "experience_years", "description", "status", "is_verified", "is_online"}
-    update = {k: v for k, v in (payload or {}).items() if k in allowed}
+    update = {k: v for k, v in validated.model_dump(exclude_none=True).items() if k in allowed}
     update["updated_at"] = datetime.utcnow()
     await db.users.update_one({"_id": ObjectId(lawyer_id)}, {"$set": update})
     return {"ok": True}

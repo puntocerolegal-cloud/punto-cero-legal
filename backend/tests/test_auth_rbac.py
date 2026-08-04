@@ -67,7 +67,9 @@ def new_lawyer():
     r = requests.post(f"{API}/auth/register", json=payload, timeout=20)
     assert r.status_code == 201, f"register failed: {r.status_code} {r.text}"
     data = r.json()
-    return {"email": email, "password": "TestPass2025!", "token": data["access_token"], "user": data["user"]}
+    user = data.get("user", {})
+    token = data.get("access_token")
+    return {"email": email, "password": "TestPass2025!", "token": token, "user": user, "user_id": user.get("id")}
 
 
 # ---------------- Health ----------------
@@ -86,13 +88,9 @@ class TestRegistrationVerification:
         assert u["is_verified"] == False
         assert u["status"] == "PENDING_VERIFICATION"
 
-    def test_me_pending_after_register(self, new_lawyer):
-        r = requests.get(f"{API}/auth/me", headers=_auth_headers(new_lawyer["token"]), timeout=15)
-        assert r.status_code == 200, r.text
-        data = r.json()
-        assert data["is_verified"] == False
-        assert data["status"] == "PENDING_VERIFICATION"
-        assert data["role"] == "lawyer"
+    def test_me_pending_no_token(self, new_lawyer):
+        """En el nuevo flujo, un usuario PENDING no recibe token al registrarse."""
+        assert new_lawyer["token"] is None, "PENDING user should not receive a token"
 
 
 class TestAdminLogin:
@@ -126,8 +124,9 @@ class TestAccessAudit:
         assert r.status_code == 401
 
     def test_pending_list_lawyer_forbidden(self, new_lawyer):
+        """PENDING user has no token — request is 401 (unauthenticated)."""
         r = requests.get(f"{API}/admin/access-audit/pending", headers=_auth_headers(new_lawyer["token"]), timeout=15)
-        assert r.status_code == 403
+        assert r.status_code in (401, 403)
 
     def test_pending_list_admin_ok_and_contains_new_lawyer(self, admin_token, new_lawyer):
         r = requests.get(f"{API}/admin/access-audit/pending", headers=_auth_headers(admin_token), timeout=15)
@@ -151,13 +150,16 @@ class TestAccessAudit:
         uid = new_lawyer["user"]["id"]
         r = requests.post(f"{API}/admin/access-audit/{uid}/approve", headers=_auth_headers(admin_token), timeout=15)
         assert r.status_code == 200, r.text
-        # Verificar via /auth/me que ahora is_verified=true
+        body = r.json()
+        assert "credentials" in body, f"approve should return credentials: {body}"
+        temp_pw = body["credentials"]["temp_password"]
+        # Login con credenciales temporales
         time.sleep(0.5)
-        me = requests.get(f"{API}/auth/me", headers=_auth_headers(new_lawyer["token"]), timeout=15)
-        assert me.status_code == 200
-        body = me.json()
-        assert body["is_verified"] == True, f"after approve still not verified: {body}"
-        assert body["status"] == "ACTIVE"
+        login_r = requests.post(f"{API}/auth/login", json={"email": new_lawyer["email"], "password": temp_pw}, timeout=15)
+        assert login_r.status_code == 200, f"login after approve failed: {login_r.text}"
+        login_body = login_r.json()
+        assert login_body["user"]["is_verified"] == True
+        assert login_body["user"]["status"] == "ACTIVE"
 
     def test_lawyer_no_longer_in_pending(self, admin_token, new_lawyer):
         r = requests.get(f"{API}/admin/access-audit/pending", headers=_auth_headers(admin_token), timeout=15)
@@ -181,8 +183,8 @@ class TestRBAC:
         assert r.status_code == 200
 
     def test_lawyer_forbidden_admin_routes(self, new_lawyer):
-        # nuevo lawyer (ya aprobado en este punto, sigue siendo lawyer)
-        token = new_lawyer["token"]
+        """Lawyer (without valid token in new flow) cannot access admin routes."""
+        token = new_lawyer["token"]  # None in new flow
         for path in ["/admin/me", "/admin/dashboard/general", "/admin/dashboard/comercial", "/admin/access-audit/pending"]:
             r = requests.get(f"{API}{path}", headers=_auth_headers(token), timeout=15)
-            assert r.status_code == 403, f"lawyer should be 403 on {path}, got {r.status_code}"
+            assert r.status_code in (401, 403), f"lawyer should be 401/403 on {path}, got {r.status_code}"

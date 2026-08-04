@@ -4,11 +4,13 @@ from datetime import datetime
 from bson import ObjectId
 
 class MeetingBase(BaseModel):
-    case_id: str
-    host_id: str
+    case_id: Optional[str] = None
+    host_id: Optional[str] = None
     title: str
     participants: List[str] = []
-    scheduled_time: datetime
+    scheduled_time: Optional[datetime] = None
+    scheduled_at: Optional[datetime] = None
+    type: Optional[str] = None
     status: Literal["scheduled", "in_progress", "completed", "cancelled"] = "scheduled"
     notes: Optional[str] = None
 

@@ -4,10 +4,11 @@ from datetime import datetime
 from bson import ObjectId
 
 class MessageBase(BaseModel):
-    sender_id: str
+    sender_id: Optional[str] = None
     recipient_id: str
     subject: str
-    message: str
+    message: Optional[str] = None
+    body: Optional[str] = None
     thread_id: Optional[str] = None
     attachments: List[Dict] = []
 

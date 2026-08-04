@@ -90,7 +90,7 @@ export function VerticalsDashboard() {
   return (
     <div className="space-y-8">
       <div className="rounded-xl border border-[#f97316]/30 bg-[#f97316]/[0.06] px-4 py-2.5 text-xs text-[#fdba74]">
-        Motor Multivertical · Punto Cero System OS · Punto Cero Legal es la única vertical productiva; el resto queda preparada · datos de demostración (sin backend conectado).
+        Motor Multivertical · Punto Cero System OS · Punto Cero Legal es la vertical productiva; el resto queda preparada.
       </div>
 
       {/* KPIs */}

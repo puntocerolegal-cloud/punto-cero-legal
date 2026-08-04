@@ -88,9 +88,10 @@ async def list_documents(
     current_user: dict = Depends(get_current_user),
     db: AsyncIOMotorDatabase = Depends(get_db)
 ):
-    # Validar que el usuario accede a sus propios documentos
+    # Validar acceso: propios documentos o admin/firm_owner de la misma org
     if lawyer_id != str(current_user["_id"]):
-        raise HTTPException(403, "No autorizado")
+        if current_user.get("role") not in ["admin", "admin_general", "firm_owner", "firm_admin"]:
+            raise HTTPException(403, "No autorizado")
     
     q = {"lawyer_id": lawyer_id}
     if folder:
@@ -128,7 +129,12 @@ async def storage_summary(
 
 
 @router.get("/folders/{lawyer_id}", response_model=List[dict])
-async def list_folders(lawyer_id: str, db: AsyncIOMotorDatabase = Depends(get_db)):
+async def list_folders(lawyer_id: str, current_user: dict = Depends(get_current_user), db: AsyncIOMotorDatabase = Depends(get_db)):
+    # Validar acceso: propias carpetas o admin/firm_owner
+    if lawyer_id != str(current_user["_id"]):
+        if current_user.get("role") not in ["admin", "admin_general", "firm_owner", "firm_admin"]:
+            raise HTTPException(403, "No autorizado")
+    
     pipeline = [
         {"$match": {"lawyer_id": lawyer_id, "folder": {"$ne": None}}},
         {"$group": {"_id": "$folder", "count": {"$sum": 1}}},
@@ -139,8 +145,13 @@ async def list_folders(lawyer_id: str, db: AsyncIOMotorDatabase = Depends(get_db
 
 
 @router.post("/", response_model=dict, status_code=201)
-async def create_document_meta(payload: DocumentMeta, db: AsyncIOMotorDatabase = Depends(get_db)):
+async def create_document_meta(payload: DocumentMeta, current_user: dict = Depends(get_current_user), db: AsyncIOMotorDatabase = Depends(get_db)):
+    # Validar que el documento se crea para el usuario autenticado
+    if payload.lawyer_id != str(current_user["_id"]):
+        raise HTTPException(403, "No autorizado: lawyer_id no coincide con el usuario autenticado")
+    
     doc = payload.model_dump()
+    doc["lawyer_id"] = str(current_user["_id"])  # Sobrescribir con el ID del usuario autenticado
     doc["encrypted"] = False
     doc["storage"] = "metadata"
     doc["created_at"] = datetime.utcnow()
@@ -252,9 +263,17 @@ class DocumentEdit(BaseModel):
 
 
 @router.patch("/{document_id}", response_model=dict)
-async def edit_document(document_id: str, payload: DocumentEdit, db: AsyncIOMotorDatabase = Depends(get_db)):
+async def edit_document(document_id: str, payload: DocumentEdit, current_user: dict = Depends(get_current_user), db: AsyncIOMotorDatabase = Depends(get_db)):
     """Edita metadatos del documento (renombrar, mover de carpeta, vincular a caso/cliente).
     El contenido cifrado no se toca: la edición es solo de metadatos (Zero-Knowledge intacto)."""
+    # Validar que el documento pertenece al usuario autenticado
+    doc = await db.documents.find_one({
+        "_id": ObjectId(document_id),
+        "lawyer_id": str(current_user["_id"])
+    })
+    if not doc:
+        raise HTTPException(404, "Documento no encontrado")
+    
     update = {k: v for k, v in payload.model_dump().items() if v is not None}
     if not update:
         raise HTTPException(400, "Nada que actualizar")
@@ -267,8 +286,12 @@ async def edit_document(document_id: str, payload: DocumentEdit, db: AsyncIOMoto
 
 
 @router.delete("/{document_id}", status_code=204)
-async def delete_document(document_id: str, db: AsyncIOMotorDatabase = Depends(get_db)):
-    doc = await db.documents.find_one({"_id": ObjectId(document_id)})
+async def delete_document(document_id: str, current_user: dict = Depends(get_current_user), db: AsyncIOMotorDatabase = Depends(get_db)):
+    # Validar que el documento pertenece al usuario autenticado
+    doc = await db.documents.find_one({
+        "_id": ObjectId(document_id),
+        "lawyer_id": str(current_user["_id"])
+    })
     if not doc:
         raise HTTPException(404, "Documento no encontrado")
     # Si está en Drive, intentar borrarlo allí también (best-effort)

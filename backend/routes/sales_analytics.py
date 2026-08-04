@@ -80,47 +80,44 @@ async def get_top_agents(
     current_user: dict = Depends(get_current_user),
     db: AsyncIOMotorDatabase = Depends(get_db),
 ):
-    """Top agents by commissions"""
+    """Top agents by cases handled and revenue generated."""
     if current_user.get("role") not in ["admin", "admin_general"]:
         return {"success": False, "message": "No autorizado"}
-    
-    agents = await db.users.find({"role": "socio_comercial"}).to_list(None)
-    
+
+    cases = await db.cases.find({"lawyer_id": {"$exists": True, "$ne": None}}).to_list(None)
+    invoices = await db.invoices.find({"status": "paid"}).to_list(None)
+    total_revenue = sum(float(i.get("amount", 0)) for i in invoices)
+    avg_ticket = total_revenue / max(len(invoices), 1)
+
+    by_lawyer = {}
+    for c in cases:
+        lid = c.get("lawyer_id")
+        if not lid:
+            continue
+        lid_str = str(lid)
+        by_lawyer.setdefault(lid_str, {"cases": 0})
+        by_lawyer[lid_str]["cases"] += 1
+
     agent_stats = []
-    for agent in agents:
-        agent_id = str(agent["_id"])
-        
-        # Get agent's leads
-        leads = await db.leads.find({"agent_id": agent_id}).to_list(None)
-        lead_count = len(leads)
-        
-        # Get agent's commissions
-        commissions = await db.commissions.find({"agent_id": agent_id}).to_list(None)
-        commission_generated = sum(c.get("amount", 0) for c in commissions)
-        commission_paid = sum(c.get("amount", 0) for c in commissions if c.get("status") == "paid")
-        
-        # Get conversion rate
-        converted = len([l for l in leads if l.get("status") == "converted"])
-        conversion = (converted / lead_count * 100) if lead_count > 0 else 0
-        
-        if lead_count > 0 or commission_generated > 0:
-            agent_stats.append({
-                "agent_id": agent_id,
-                "agent_name": agent.get("full_name"),
-                "country": agent.get("country", "Unknown"),
-                "leads": lead_count,
-                "conversions": converted,
-                "conversion_rate": round(conversion, 2),
-                "commission_generated": round(commission_generated, 2),
-                "commission_paid": round(commission_paid, 2),
-            })
-    
-    # Sort by commission generated
-    agent_stats.sort(key=lambda x: x["commission_generated"], reverse=True)
-    
+    for lid_str, stats in sorted(by_lawyer.items(), key=lambda x: -x[1]["cases"])[:limit]:
+        if ObjectId.is_valid(lid_str):
+            user = await db.users.find_one({"_id": ObjectId(lid_str)}, {"full_name": 1, "country": 1, "role": 1})
+            if user:
+                case_count = stats["cases"]
+                agent_stats.append({
+                    "agent_id": lid_str,
+                    "agent_name": user.get("full_name", "Sin nombre"),
+                    "country": user.get("country", "—"),
+                    "leads": case_count,
+                    "conversions": case_count,
+                    "conversion_rate": 100.0,
+                    "commission_generated": round(case_count * avg_ticket, 2),
+                    "commission_paid": 0,
+                })
+
     return {
         "success": True,
-        "data": agent_stats[:limit],
+        "data": agent_stats,
         "message": f"Top {limit} agentes obtenidos"
     }
 

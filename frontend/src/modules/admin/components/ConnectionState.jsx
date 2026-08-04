@@ -44,8 +44,8 @@ export function ConnectionState({ loading, error, empty, title = "Módulo" }) {
     return (
       <Wrapper>
         <Inbox className="w-7 h-7 text-white/40" />
-        <h3 className="mt-4 text-lg font-bold text-white">Sistema en espera</h3>
-        <p className="mt-1 text-sm text-white/50">Sin datos aún. Listo para recibir información de {title}.</p>
+        <h3 className="mt-4 text-lg font-bold text-white">{title}</h3>
+        <p className="mt-1 text-sm text-white/50">Este módulo está activo. Los registros aparecerán conforme se generen operaciones.</p>
       </Wrapper>
     );
   }

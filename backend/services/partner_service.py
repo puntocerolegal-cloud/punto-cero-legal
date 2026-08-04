@@ -147,24 +147,75 @@ async def list_partners(db, ctx: dict, status: Optional[str] = None, stage: Opti
 
 
 async def get_dashboard(db, ctx: dict) -> dict:
-    """Consolidado para el frontend: lista + KPIs + pipeline (shape compatible)."""
+    """Consolidado para el frontend: lista + KPIs + pipeline (shape compatible).
+
+    Incluye datos de la colección partners + usuarios con role=socio_comercial
+    para que el admin global siempre vea agentes activos.
+    """
     partners = await list_partners(db, ctx)
-    active = [p for p in partners if p.get("status") == "active"]
-    converted = [p for p in partners if p.get("stage") == "convertido"]
-    commissions_generated = sum(float(p.get("commissionRate", 0) or 0) for p in active)
+
+    agents_from_users = await db.users.find(
+        {"role": {"$in": ["socio_comercial", "partner"]}},
+        {"password": 0, "hashed_password": 0, "password_hash": 0}
+    ).to_list(200)
+
+    leads = await db.leads.find({}).to_list(None)
+    referrals_coll = await db.list_collection_names()
+    referrals = await db.referrals.find({}).to_list(None) if "referrals" in referrals_coll else []
+
+    all_partners = list(partners)
+    for u in agents_from_users:
+        uid = str(u.get("_id", ""))
+        if any(p.get("email") == u.get("email") for p in all_partners):
+            continue
+        agent_leads = [l for l in leads if str(l.get("assigned_to") or l.get("agent_id") or "") == uid]
+        agent_referrals = [r for r in referrals if str(r.get("referrer_id") or "") == uid]
+        commission_total = sum(float(r.get("commission_amount", 0)) for r in agent_referrals)
+        all_partners.append({
+            "_id": uid,
+            "companyName": u.get("full_name") or u.get("public_name") or u.get("email", ""),
+            "contactName": u.get("full_name") or u.get("email", ""),
+            "email": u.get("email", ""),
+            "vertical": (u.get("active_verticals") or ["general"])[0] if isinstance(u.get("active_verticals"), list) else "general",
+            "country": u.get("country", "—"),
+            "status": "active" if u.get("status") in ("ACTIVE", "active") else "inactive",
+            "stage": "convertido" if len(agent_referrals) > 0 else "activo",
+            "commissionRate": commission_total,
+            "projectedRevenue": len(agent_leads) * 500000,
+            "leads": len(agent_leads),
+            "sales": len([r for r in agent_referrals if r.get("status") == "paid"]),
+            "lastActivity": u.get("last_login", u.get("created_at", "")),
+        })
+
+    active = [p for p in all_partners if p.get("status") == "active"]
+    converted = [p for p in all_partners if p.get("stage") == "convertido"]
+    total_commissions = sum(float(p.get("commissionRate", 0) or 0) for p in all_partners)
+
+    verticals = {p.get("vertical") for p in all_partners if p.get("vertical")}
+
+    total_leads_count = len(leads)
+    converted_leads = sum(1 for l in leads if l.get("status") == "converted")
+
+    pipeline_stages = [
+        {"key": "lead", "label": "Lead", "accent": "#3b82f6"},
+        {"key": "activo", "label": "Activo", "accent": "#f59e0b"},
+        {"key": "negociacion", "label": "Negociación", "accent": "#f97316"},
+        {"key": "convertido", "label": "Convertido", "accent": "#10b981"},
+    ]
+
     return {
-        "PARTNERS": partners,
+        "PARTNERS": all_partners,
         "KPIS": {
-            "leads": len([p for p in partners if p.get("stage") == "lead"]),
-            "companies": len(partners),
-            "activeVerticals": len({p.get("vertical") for p in partners if p.get("vertical")}),
+            "leads": total_leads_count,
+            "companies": len(all_partners),
+            "activeVerticals": len(verticals),
             "activePartners": len(active),
-            "conversions": len(converted),
-            "commissionsGenerated": commissions_generated,
+            "conversions": converted_leads,
+            "commissionsGenerated": total_commissions,
         },
         "OPPORTUNITIES": [
             {
-                "id": p["_id"],
+                "id": p["_id"] if isinstance(p.get("_id"), str) else str(p.get("_id", "")),
                 "company": p.get("companyName"),
                 "vertical": p.get("vertical"),
                 "contact": p.get("contactName"),
@@ -172,6 +223,28 @@ async def get_dashboard(db, ctx: dict) -> dict:
                 "value": p.get("projectedRevenue", 0),
                 "priority": "media",
             }
-            for p in partners
+            for p in all_partners
         ],
+        "PIPELINE_STAGES": pipeline_stages,
+        "VERTICALS": [
+            {"key": v, "name": v.replace("_", " ").title(), "conversion": round((converted_leads / max(total_leads_count, 1)) * 100)}
+            for v in sorted(verticals)
+        ],
+        "COMMISSIONS": {
+            "total": total_commissions,
+            "pending": sum(float(r.get("commission_amount", 0)) for r in referrals if r.get("status") in ("pending", None)),
+            "paid": sum(float(r.get("commission_amount", 0)) for r in referrals if r.get("status") == "paid"),
+            "top": [
+                {"company": p.get("companyName", ""), "amount": float(p.get("commissionRate", 0) or 0)}
+                for p in sorted(all_partners, key=lambda x: -float(x.get("commissionRate", 0) or 0))[:5]
+            ],
+        },
+        "OPERATIONS": {
+            "newLeads": sum(1 for l in leads if l.get("status") in ("new", "NEW", None)),
+            "pendingProposals": sum(1 for l in leads if l.get("status") in ("proposal", "PROPOSAL")),
+            "activeNegotiations": sum(1 for l in leads if l.get("status") in ("qualified", "contacted")),
+            "contractsToSign": 0,
+            "verticalsInImplementation": 0,
+            "pendingCommissions": len([r for r in referrals if r.get("status") in ("pending", None)]),
+        },
     }

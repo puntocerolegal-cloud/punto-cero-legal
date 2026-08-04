@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Depends, Header, status
+from fastapi import APIRouter, HTTPException, Depends, Header, Request, status
 from typing import Optional, List
 from motor.motor_asyncio import AsyncIOMotorDatabase
 from utils.auth import decode_token
@@ -97,12 +97,13 @@ async def get_profile(current_user: dict = Depends(get_current_user)):
 # PATCH /api/users/me - Actualizar perfil propio (self-scoped, whitelist de campos)
 @router.patch("/me", status_code=status.HTTP_200_OK)
 async def update_profile(
-    payload: dict,
+    request: Request,
     current_user: dict = Depends(get_current_user),
     db: AsyncIOMotorDatabase = Depends(get_db),
 ):
     """Actualiza el perfil del propio usuario. Whitelist: no permite email/rol/estado/password."""
     from datetime import datetime
+    payload = await request.json()
     updates = {k: v for k, v in (payload or {}).items() if k in PROFILE_FIELDS}
     if not updates:
         raise HTTPException(status_code=400, detail="Sin campos válidos para actualizar")

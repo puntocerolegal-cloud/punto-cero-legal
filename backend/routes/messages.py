@@ -4,6 +4,7 @@ from datetime import datetime
 from motor.motor_asyncio import AsyncIOMotorDatabase
 from models.message import MessageCreate, Message
 from bson import ObjectId
+from routes.auth import get_current_user
 
 router = APIRouter(prefix="/messages", tags=["Message Center"])
 
@@ -12,21 +13,23 @@ async def get_db():
     return db
 
 @router.post("/", response_model=dict)
-async def create_message(message_data: MessageCreate, db: AsyncIOMotorDatabase = Depends(get_db)):
+async def create_message(message_data: MessageCreate, current_user: dict = Depends(get_current_user), db: AsyncIOMotorDatabase = Depends(get_db)):
     import uuid
-    
-    message_dict = message_data.model_dump()
+
+    message_dict = message_data.model_dump(exclude_none=True)
+    message_dict["sender_id"] = message_dict.get("sender_id") or str(current_user["_id"])
+    if message_dict.get("body") and not message_dict.get("message"):
+        message_dict["message"] = message_dict.pop("body")
     message_dict["read"] = False
     message_dict["created_at"] = datetime.utcnow()
     message_dict["updated_at"] = datetime.utcnow()
-    
-    # Generate thread_id if not provided
+
     if not message_dict.get("thread_id"):
         message_dict["thread_id"] = str(uuid.uuid4())
-    
+
     result = await db.messages.insert_one(message_dict)
     message_dict["_id"] = str(result.inserted_id)
-    
+
     return message_dict
 
 @router.get("/", response_model=List[dict])

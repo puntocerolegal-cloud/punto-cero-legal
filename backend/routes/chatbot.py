@@ -544,6 +544,8 @@ async def chatbot_simulate(
     db: AsyncIOMotorDatabase = Depends(get_db)
 ):
     """Pruebas sin Twilio: envía una respuesta del cliente por case_id y devuelve la del bot."""
+    from models.request_schemas import ChatbotSimulateRequest
+    validated = ChatbotSimulateRequest(**(payload or {}))
     case_id = payload.get("case_id")
     
     # Validar que el caso pertenece al usuario
@@ -605,12 +607,14 @@ async def run_followups(db: AsyncIOMotorDatabase = Depends(get_db)):
 @router.post("/public/case/{case_id}/timeline-advance")
 async def advance_case_timeline(case_id: str, payload: dict, db: AsyncIOMotorDatabase = Depends(get_db)):
     """Avanza la línea de tiempo del caso y la reenvía al cliente por WhatsApp/correo."""
+    from models.request_schemas import AdvanceCaseTimelineRequest
+    validated = AdvanceCaseTimelineRequest(**(payload or {}))
     case = await db.cases.find_one({"_id": ObjectId(case_id)})
     if not case:
         from fastapi import HTTPException
         raise HTTPException(404, "Caso no encontrado")
     states = case.get("status_timeline") or init_timeline()
-    target_key = payload.get("stage")  # opcional: clave a marcar como current
+    target_key = validated.stage
     now = datetime.utcnow()
 
     keys = [s["key"] for s in TIMELINE_STAGES]

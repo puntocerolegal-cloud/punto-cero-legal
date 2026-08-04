@@ -40,23 +40,23 @@ async def require_org_scope(
     
     Returns: organization_id validado y seguro
     """
-    user_org_id = current_user.get("organizationId")
+    user_org_id = current_user.get("organization_id") or current_user.get("organizationId")
     is_admin = current_user.get("role") in ["admin", "admin_general"]
-    
+
     # Normalizar parametros (soportar múltiples nombres)
     requested_org_id = organization_id or org_id or body_org_id
-    
+
     # Admin puede acceder a cualquier org (o global si no especifica)
     if is_admin:
         return requested_org_id  # None es válido para admin (datos globales)
-    
+
     # No-admin REQUIERE organization_id
     if not requested_org_id:
         raise HTTPException(
             status_code=400,
             detail="organization_id requerido para acceso multi-tenant"
         )
-    
+
     # Validar que requested_org_id = user_org_id
     if requested_org_id != user_org_id:
         raise HTTPException(
@@ -76,13 +76,13 @@ async def get_org_id_from_path(
     
     Más estricto que require_org_scope: NO permite admin acceder sin validación.
     """
-    user_org_id = current_user.get("organizationId")
+    user_org_id = current_user.get("organization_id") or current_user.get("organizationId")
     is_admin = current_user.get("role") in ["admin", "admin_general"]
-    
+
     # Admin puede acceder a cualquier org
     if is_admin:
         return organization_id
-    
+
     # No-admin DEBE tener coincidencia perfecta
     if organization_id != user_org_id:
         raise HTTPException(
@@ -127,19 +127,19 @@ def validate_org_ownership(
     if resource is None:
         raise HTTPException(status_code=404, detail="Recurso no encontrado")
     
-    user_org_id = current_user.get("organizationId")
+    user_org_id = current_user.get("organization_id") or current_user.get("organizationId")
     is_admin = current_user.get("role") in ["admin", "admin_general"]
     resource_org_id = resource.get(org_field)
-    
+
     # Admin siempre puede acceder
     if is_admin:
         return resource
-    
+
     # No-admin requiere coincidencia perfecta
     if resource_org_id != user_org_id:
         raise HTTPException(
             status_code=403,
             detail="No tienes acceso a este recurso"
         )
-    
+
     return resource

@@ -1,8 +1,9 @@
 from fastapi import APIRouter, HTTPException, Depends, Header, status
 from typing import List, Optional
-from datetime import datetime
+from datetime import datetime, timedelta
 import logging
 import os
+import secrets
 from motor.motor_asyncio import AsyncIOMotorDatabase
 from models.user import UserCreate, User, UserLogin, UserResponse
 from utils.auth import get_password_hash, verify_password, create_access_token, decode_token
@@ -418,29 +419,14 @@ async def change_password_first_login(
     current_user = Depends(get_current_user),
     db: AsyncIOMotorDatabase = Depends(get_db)
 ):
-    """Cambiar contraseña en primer login (flujo oficial de activación)
-
-    FLUJO OFICIAL:
-    1. Usuario se registra → recibe email con contraseña temporal
-    2. Usuario hace login con contraseña temporal → requiere cambio
-    3. Usuario cambia contraseña → queda listo para onboarding
-    4. Usuario completa onboarding → cuenta activada completamente
-
-    Validaciones:
-    1. Usuario debe tener requires_password_change = True
-    2. Nueva contraseña debe ser diferente a la actual
-    3. Nueva contraseña debe cumplir requisitos de seguridad
-
-    Después del cambio:
-    - Marca requires_password_change = False
-    - Marca ready_for_onboarding = True
-    - Usuario es redirigido al Asistente de Activación
-    """
+    """Cambiar contraseña en primer login (flujo oficial de activación)"""
     from utils.auth import verify_password, get_password_hash
     from services.activation_service import ActivationService
+    from models.request_schemas import ChangePasswordFirstLoginRequest
+    validated = ChangePasswordFirstLoginRequest(**payload)
 
-    new_password = payload.get("new_password", "").strip()
-    current_password = payload.get("current_password", "").strip()
+    new_password = validated.new_password.strip()
+    current_password = validated.current_password.strip()
 
     # Validar que requires_password_change sea true
     if not current_user.get("requires_password_change"):
@@ -573,20 +559,17 @@ async def resend_activation(
     NO crea una nueva cuenta.
     """
     from services.activation_service import ActivationService
-    
+    from models.request_schemas import ResendActivationRequest
+    validated = ResendActivationRequest(**payload)
+
     # Validar que sea admin
     if current_user.get("role") not in ["admin", "admin_general"]:
         raise HTTPException(
             status_code=403,
             detail="Solo administradores pueden reenviar activaciones"
         )
-    
-    user_id = payload.get("user_id")
-    if not user_id:
-        raise HTTPException(
-            status_code=400,
-            detail="user_id es requerido"
-        )
+
+    user_id = validated.user_id
     
     try:
         # Reenviar activación usando el servicio oficial
@@ -611,3 +594,36 @@ async def resend_activation(
             status_code=500,
             detail=f"Error al reenviar activación: {str(e)}"
         )
+
+
+# POST /auth/change-password - Cambiar contraseña del usuario autenticado
+from pydantic import BaseModel as _BaseModel
+
+class _PasswordChange(_BaseModel):
+    current_password: str
+    new_password: str
+
+@router.post("/change-password", status_code=status.HTTP_200_OK)
+async def change_password(
+    payload: _PasswordChange,
+    current_user: dict = Depends(get_current_user),
+    db: AsyncIOMotorDatabase = Depends(get_db),
+):
+    user = await db.users.find_one({"email": current_user["email"]})
+    if not user:
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
+
+    hashed = user.get("password_hash") or user.get("password") or user.get("hashed_password")
+    if not hashed or not verify_password(payload.current_password, hashed):
+        raise HTTPException(status_code=400, detail="Contraseña actual incorrecta")
+
+    if len(payload.new_password) < 6:
+        raise HTTPException(status_code=400, detail="La nueva contraseña debe tener al menos 6 caracteres")
+
+    new_hash = get_password_hash(payload.new_password)
+    await db.users.update_one(
+        {"email": current_user["email"]},
+        {"$set": {"password_hash": new_hash, "updated_at": datetime.utcnow()}}
+    )
+
+    return {"success": True, "message": "Contraseña actualizada correctamente"}

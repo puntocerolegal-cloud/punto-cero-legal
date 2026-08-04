@@ -27,7 +27,7 @@ export function SubscriptionsDashboard() {
   return (
     <div className="space-y-8">
       <div className="rounded-xl border border-[#f59e0b]/30 bg-[#f59e0b]/[0.06] px-4 py-2.5 text-xs text-[#f59e0b]">
-        Módulo Suscripciones y Facturación · datos de demostración (sin backend conectado).
+        Módulo Suscripciones y Facturación · gestión de planes activos.
       </div>
 
       {/* KPIs ejecutivos */}

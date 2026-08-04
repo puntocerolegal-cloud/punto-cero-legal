@@ -15,6 +15,7 @@ from typing import List, Optional
 import re
 
 from routes.auth import get_current_user
+from services.user_identity_service import UserIdentityService
 
 router = APIRouter(prefix="/firm-os", tags=["Firm OS Enterprise"])
 
@@ -137,6 +138,8 @@ async def update_firm_settings(
     db: AsyncIOMotorDatabase = Depends(get_db),
 ):
     """Actualizar configuración de firma"""
+    from models.request_schemas import UpdateFirmSettingsRequest
+    UpdateFirmSettingsRequest(**(settings_data or {}))
     if current_user.get("role") not in ["firm_owner", "firm_admin"]:
         raise HTTPException(status_code=403, detail="Acceso denegado")
 
@@ -196,7 +199,13 @@ async def record_consent(
     db: AsyncIOMotorDatabase = Depends(get_db),
 ):
     """Registra la aceptación legal con auditoría (usuario, fecha, hora, IP, versión)."""
-    docs = payload.get("documents") or {}
+    from models.request_schemas import RecordConsentRequest
+    RecordConsentRequest(**(payload or {}))
+    raw_docs = payload.get("documents") or {}
+    if isinstance(raw_docs, list):
+        docs = {d: True for d in raw_docs}
+    else:
+        docs = raw_docs
     missing = [d for d in LEGAL_DOCUMENTS if not docs.get(d)]
     if missing:
         raise HTTPException(status_code=400, detail=f"Debe aceptar todos los documentos: faltan {missing}")
@@ -337,9 +346,11 @@ async def update_firm_capacity(
     db: AsyncIOMotorDatabase = Depends(get_db),
 ):
     """Ampliar cupos de una firma SIN cambiar el plan (solo Admin Global). Preparado para Admin OS."""
+    from models.request_schemas import UpdateFirmCapacityRequest
+    validated = UpdateFirmCapacityRequest(**(payload or {}))
     if current_user.get("role") not in ["admin", "admin_general"]:
         raise HTTPException(status_code=403, detail="Solo el Administrador Global puede ampliar cupos")
-    allowed = {k: v for k, v in payload.items() if k in ("max_lawyers", "max_storage_gb", "ai_monthly") and isinstance(v, int) and v > 0}
+    allowed = {k: v for k, v in validated.model_dump(exclude_none=True).items() if k in ("max_lawyers", "max_storage_gb", "ai_monthly") and isinstance(v, int) and v > 0}
     if not allowed:
         raise HTTPException(status_code=400, detail="Nada que actualizar (max_lawyers/max_storage_gb/ai_monthly)")
     allowed["updated_at"] = datetime.utcnow()
@@ -358,6 +369,8 @@ async def update_firm_capacity(
 # ═══════════════════════════════════════════════════════════════════════════════════
 @router.post("/onboarding", status_code=status.HTTP_201_CREATED)
 async def firm_onboarding(payload: dict, request: Request, db: AsyncIOMotorDatabase = Depends(get_db)):
+    from models.request_schemas import FirmOnboardingRequest
+    FirmOnboardingRequest(**(payload or {}))
     from utils.auth import get_password_hash, create_access_token
 
     founder = payload.get("founder") or {}
@@ -410,23 +423,22 @@ async def firm_onboarding(payload: dict, request: Request, db: AsyncIOMotorDatab
     firm_id = str(firm_result.inserted_id)
 
     # 2) Firm Owner (tenant = firm_id)
-    owner_doc = {
-        "email": email,
-        "full_name": founder.get("full_name"),
-        "password_hash": get_password_hash(password),
-        "phone": founder.get("phone") or commercial.get("phone"),
-        "role": "firm_owner",
-        "firm_id": firm_id,
-        "organization_id": firm_id,
-        "status": "ACTIVE",
-        "is_verified": True,
-        "requires_password_change": False,
-        "country": commercial.get("country") or "Colombia",
-        "created_at": now,
-        "updated_at": now,
-    }
-    owner_result = await db.users.insert_one(owner_doc)
-    owner_id = str(owner_result.inserted_id)
+    owner_result = await UserIdentityService.create_user(
+        db,
+        email=email,
+        full_name=founder.get("full_name"),
+        password_hash=get_password_hash(password),
+        role="firm_owner",
+        registration_source="legal",
+        phone=founder.get("phone") or commercial.get("phone"),
+        country=commercial.get("country") or "Colombia",
+        firm_id=firm_id,
+        organization_id=firm_id,
+        status="ACTIVE",
+        is_verified=True,
+        requires_password_change=False,
+    )
+    owner_id = owner_result["user_id"]
     await db.firms.update_one({"_id": firm_result.inserted_id}, {"$set": {"owner_id": owner_id}})
 
     # 3) Firm Settings (comercial + White Label) — sin datos huérfanos
@@ -650,6 +662,8 @@ async def update_directory_settings(
     db: AsyncIOMotorDatabase = Depends(get_db),
 ):
     """Actualizar configuración de directorio público"""
+    from models.request_schemas import UpdateDirectorySettingsRequest
+    UpdateDirectorySettingsRequest(**(settings_data or {}))
     if str(current_user.get("firm_id")) != firm_id:
         raise HTTPException(status_code=403, detail="Acceso denegado")
 
@@ -948,19 +962,18 @@ async def activate_lawyer_invitation(
 
             hashed_pw = hash_password(password)
 
-            user_doc = {
-                "email": lawyer_email,
-                "full_name": full_name,
-                "password_hash": hashed_pw,
-                "firm_id": firm_id,
-                "role": "firm_lawyer",
-                "status": "ACTIVE",
-                "created_at": datetime.utcnow(),
-                "updated_at": datetime.utcnow()
-            }
-
-            result = await db.users.insert_one(user_doc)
-            user_id = str(result.inserted_id)
+            result = await UserIdentityService.create_user(
+                db,
+                email=lawyer_email,
+                full_name=full_name,
+                password_hash=hashed_pw,
+                role="firm_lawyer",
+                registration_source="legal",
+                firm_id=firm_id,
+                status="ACTIVE",
+                is_verified=True,
+            )
+            user_id = result["user_id"]
 
         # Marcar invitación como aceptada
         await db.lawyer_invitations.update_one(

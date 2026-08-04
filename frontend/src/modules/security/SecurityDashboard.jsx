@@ -1,85 +1,163 @@
-import React, { useMemo } from "react";
-import { Building2, User, ShieldCheck, Activity, ShieldAlert } from "lucide-react";
-import { MetricCard, StatusBadge, Timeline, EmptyState } from "@/shared/components";
-import { useAuth } from "@/contexts/AuthContext";
-import { useTenant } from "@/context/TenantContext";
-import { toOsRole } from "@/security/roles";
-import { auditService } from "@/security/audit/auditService";
-import { healthService } from "@/services/system/health.service";
+import React, { useEffect, useState } from "react";
+import {
+  ShieldCheck, ShieldAlert, Users, Lock, AlertTriangle,
+  Activity, Eye, UserX, LogIn, Key,
+} from "lucide-react";
+import { MetricCard } from "@/shared/components";
+import axios from "axios";
+import { API } from "@/config/api";
 
-/**
- * Security Dashboard — Punto Cero OS (solo UI).
- * Tenant activo, usuario y rol actuales, últimos eventos de auditoría y alertas.
- */
 export function SecurityDashboard() {
-  const { user } = useAuth();
-  const { tenant, tenantName, vertical, plan } = useTenant();
-  const osRole = toOsRole(user?.role);
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  const events = useMemo(() => auditService.getRecent(10), []);
-  const tenantHealth = healthService.checkTenant(tenant);
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const token = localStorage.getItem("pcl_token") || localStorage.getItem("access_token");
+        const res = await axios.get(`${API}/security/dashboard`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        setData(res.data);
+      } catch (e) {
+        setData(null);
+      } finally {
+        setLoading(false);
+      }
+    };
+    load();
+  }, []);
 
-  const timelineItems = events.map((e) => ({
-    date: e.at,
-    user: e.user,
-    action: e.action,
-    comment: e.detail,
-    status: "normal",
-  }));
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="animate-spin w-12 h-12 border-4 border-[#3b82f6]/20 border-t-[#3b82f6] rounded-full" />
+      </div>
+    );
+  }
 
-  // Alertas de acceso (derivadas; demo).
-  const alerts = [
-    !tenantHealth.ok && { tone: "riesgo", text: "No hay un tenant válido activo." },
-    osRole === "CLIENT" && { tone: "atencion", text: "Sesión con rol CLIENT: acceso limitado a módulos del OS." },
-  ].filter(Boolean);
+  const kpis = data?.KPIS || {};
+  const alerts = data?.ALERTS || [];
+  const events = data?.EVENTS || [];
+  const access = data?.ACCESS_SUMMARY || {};
+  const statusDist = data?.STATUS_DISTRIBUTION || [];
+
+  const metrics = [
+    { title: "Usuarios totales", value: kpis.totalUsers || 0, icon: Users, accent: "#3b82f6" },
+    { title: "Sesiones hoy", value: kpis.sessionsToday || 0, icon: LogIn, accent: "#10b981" },
+    { title: "Usuarios bloqueados", value: kpis.blockedUsers || 0, icon: UserX, accent: "#ef4444" },
+    { title: "Intentos fallidos (7d)", value: kpis.failedLogins7d || 0, icon: Lock, accent: "#f59e0b" },
+    { title: "Logins sospechosos", value: kpis.suspiciousLogins7d || 0, icon: ShieldAlert, accent: "#ec4899" },
+    { title: "Permisos críticos", value: kpis.criticalPermissions || 0, icon: Key, accent: "#8b5cf6" },
+  ];
 
   return (
     <div className="space-y-8">
       <div className="rounded-xl border border-[#3b82f6]/30 bg-[#3b82f6]/[0.06] px-4 py-2.5 text-xs text-[#93c5fd]">
-        Centro de Seguridad · estado de tenant, identidad y auditoría · datos de demostración.
+        Centro de Seguridad · identidad, accesos, auditoría y alertas del ecosistema.
       </div>
 
-      {/* Estado de identidad y tenant */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <MetricCard title="Tenant activo" value={tenantName || "—"} icon={Building2} accent="#3b82f6" subtitle={vertical ? `${vertical} · ${plan || ""}` : ""} />
-        <MetricCard title="Usuario actual" value={user?.full_name || user?.email || "—"} icon={User} accent="#10b981" />
-        <MetricCard title="Rol (OS)" value={osRole} icon={ShieldCheck} accent="#f97316" subtitle={user?.role ? `app: ${user.role}` : ""} />
-        <MetricCard title="Eventos registrados" value={events.length} icon={Activity} accent="#8b5cf6" />
+      {/* KPIs */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {metrics.map((m) => <MetricCard key={m.title} {...m} />)}
       </section>
 
-      {/* Estado del tenant */}
-      <section className="rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-md p-5">
-        <h3 className="text-sm uppercase tracking-wider text-white/50 font-semibold mb-3">Aislamiento de tenant</h3>
-        <div className="flex items-center gap-3">
-          <StatusBadge tone={tenantHealth.ok ? "normal" : "riesgo"} label={tenantHealth.ok ? "Aislado" : "Sin tenant"} />
-          <span className="text-sm text-white/60">{tenantHealth.detail}</span>
+      {/* Alerts */}
+      {alerts.length > 0 && (
+        <section className="space-y-3">
+          <h3 className="text-sm uppercase tracking-wider text-white/50 font-semibold">Alertas de Seguridad</h3>
+          {alerts.map((alert, i) => (
+            <div
+              key={i}
+              className={`flex items-start gap-3 p-4 rounded-lg border ${
+                alert.severity === "alert"
+                  ? "bg-red-500/10 border-red-500/30"
+                  : alert.severity === "warning"
+                  ? "bg-yellow-500/10 border-yellow-500/30"
+                  : "bg-blue-500/10 border-blue-500/30"
+              }`}
+            >
+              <AlertTriangle
+                className={`w-5 h-5 flex-shrink-0 mt-0.5 ${
+                  alert.severity === "alert" ? "text-red-400" : alert.severity === "warning" ? "text-yellow-400" : "text-blue-400"
+                }`}
+              />
+              <div className="flex-1">
+                <p className="text-white font-medium text-sm">{alert.message}</p>
+              </div>
+              {alert.count > 0 && (
+                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-white/10">{alert.count}</span>
+              )}
+            </div>
+          ))}
+        </section>
+      )}
+
+      {/* Access Distribution */}
+      <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-md p-5">
+          <h3 className="text-sm uppercase tracking-wider text-white/50 font-semibold mb-4">Distribución de Accesos</h3>
+          <div className="space-y-3">
+            {[
+              { label: "Administradores", value: access.admins, color: "#ef4444" },
+              { label: "Dueños de firma", value: access.firmOwners, color: "#f97316" },
+              { label: "Abogados", value: access.lawyers, color: "#3b82f6" },
+              { label: "Clientes", value: access.clients, color: "#10b981" },
+              { label: "Agentes comerciales", value: access.agents, color: "#ec4899" },
+            ].map((row) => (
+              <div key={row.label} className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full" style={{ background: row.color }} />
+                  <span className="text-sm text-white/70">{row.label}</span>
+                </div>
+                <span className="text-sm font-bold text-white">{row.value || 0}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-md p-5">
+          <h3 className="text-sm uppercase tracking-wider text-white/50 font-semibold mb-4">Estado de Usuarios</h3>
+          <div className="space-y-3">
+            {statusDist.map((s) => {
+              const pct = kpis.totalUsers ? Math.round((s.value / kpis.totalUsers) * 100) : 0;
+              return (
+                <div key={s.label}>
+                  <div className="flex justify-between mb-1">
+                    <span className="text-sm text-white/70">{s.label}</span>
+                    <span className="text-xs text-white/50">{s.value} ({pct}%)</span>
+                  </div>
+                  <div className="h-2 rounded-full bg-white/5 overflow-hidden">
+                    <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: s.color }} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </section>
 
-      {/* Alertas de acceso */}
+      {/* Recent Events */}
       <section className="rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-md p-5">
-        <h3 className="text-sm uppercase tracking-wider text-white/50 font-semibold mb-3">Alertas de acceso</h3>
-        {alerts.length ? (
-          <ul className="space-y-3">
-            {alerts.map((a, i) => (
-              <li key={i} className="flex items-start gap-3">
-                <StatusBadge tone={a.tone} />
-                <span className="text-sm text-white/70">{a.text}</span>
-              </li>
+        <h3 className="text-sm uppercase tracking-wider text-white/50 font-semibold mb-4">Últimos Eventos de Auditoría</h3>
+        {events.length > 0 ? (
+          <div className="space-y-2 max-h-80 overflow-y-auto">
+            {events.map((e) => (
+              <div key={e.id} className="flex items-center gap-3 px-3 py-2 rounded-lg bg-white/[0.02] border border-white/5">
+                <Activity className="w-4 h-4 text-white/30 flex-shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <span className="text-xs font-medium text-white/80">{e.action}</span>
+                  {e.detail && <span className="text-xs text-white/40 ml-2">— {e.detail}</span>}
+                </div>
+                <span className="text-[10px] text-white/30 flex-shrink-0">{e.user}</span>
+              </div>
             ))}
-          </ul>
+          </div>
         ) : (
-          <EmptyState icon={ShieldAlert} title="Sin alertas de acceso" className="border-0 bg-transparent py-8" />
-        )}
-      </section>
-
-      {/* Auditoría */}
-      <section className="rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-md p-5">
-        <h3 className="text-sm uppercase tracking-wider text-white/50 font-semibold mb-4">Últimos eventos</h3>
-        {timelineItems.length ? (
-          <Timeline items={timelineItems} />
-        ) : (
-          <EmptyState icon={Activity} title="Sin eventos de auditoría" description="Los eventos de seguridad (login, cambio de tenant, etc.) aparecerán aquí." className="border-0 bg-transparent py-8" />
+          <div className="text-center py-8">
+            <Eye className="w-8 h-8 text-white/20 mx-auto mb-2" />
+            <p className="text-sm text-white/40">Los eventos de seguridad aparecerán aquí conforme se generen.</p>
+          </div>
         )}
       </section>
     </div>

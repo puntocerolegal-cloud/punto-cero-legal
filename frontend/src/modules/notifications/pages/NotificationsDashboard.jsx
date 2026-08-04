@@ -30,7 +30,7 @@ export function NotificationsDashboard() {
   return (
     <div className="space-y-8">
       <div className="rounded-xl border border-[#8b5cf6]/30 bg-[#8b5cf6]/[0.06] px-4 py-2.5 text-xs text-[#c4b5fd]">
-        Notificaciones inteligentes generadas por el núcleo comercial · canales: plataforma · email · WhatsApp (futuro) · datos de demostración.
+        Notificaciones inteligentes · canales: plataforma · email · WhatsApp (futuro).
       </div>
 
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

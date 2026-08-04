@@ -82,9 +82,40 @@ export const SettingsPage = () => {
     push_messages: true,
   });
 
+  const [passwordForm, setPasswordForm] = useState({ current: '', new_pass: '', confirm: '' });
+  const [passwordError, setPasswordError] = useState('');
+
   const handleSave = () => {
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
+  };
+
+  const handleChangePassword = async () => {
+    setPasswordError('');
+    if (!passwordForm.current || !passwordForm.new_pass) {
+      setPasswordError('Completa todos los campos');
+      return;
+    }
+    if (passwordForm.new_pass !== passwordForm.confirm) {
+      setPasswordError('Las contraseñas no coinciden');
+      return;
+    }
+    if (passwordForm.new_pass.length < 6) {
+      setPasswordError('La contraseña debe tener al menos 6 caracteres');
+      return;
+    }
+    try {
+      const authToken = localStorage.getItem('pcl_token') || localStorage.getItem('access_token');
+      await axios.post(`${API}/auth/change-password`, {
+        current_password: passwordForm.current,
+        new_password: passwordForm.new_pass,
+      }, { headers: authToken ? { Authorization: `Bearer ${authToken}` } : {} });
+      setPasswordForm({ current: '', new_pass: '', confirm: '' });
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+    } catch (e) {
+      setPasswordError(e.response?.data?.detail || 'Error al cambiar contraseña');
+    }
   };
 
   // Guarda el perfil del usuario en el backend (PATCH /users/me) — persistencia real.
@@ -289,7 +320,7 @@ export const SettingsPage = () => {
                   <div>
                     <label className="block text-sm font-semibold mb-2">Contraseña Actual</label>
                     <div className="relative">
-                      <Input type={showPassword ? 'text' : 'password'} className="bg-white/10 border-white/20 text-white pr-10" />
+                      <Input type={showPassword ? 'text' : 'password'} value={passwordForm.current} onChange={(e) => setPasswordForm(p => ({ ...p, current: e.target.value }))} className="bg-white/10 border-white/20 text-white pr-10" />
                       <button onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2">
                         {showPassword ? <EyeOff className="w-4 h-4 text-white/60" /> : <Eye className="w-4 h-4 text-white/60" />}
                       </button>
@@ -297,13 +328,14 @@ export const SettingsPage = () => {
                   </div>
                   <div>
                     <label className="block text-sm font-semibold mb-2">Nueva Contraseña</label>
-                    <Input type="password" className="bg-white/10 border-white/20 text-white" />
+                    <Input type="password" value={passwordForm.new_pass} onChange={(e) => setPasswordForm(p => ({ ...p, new_pass: e.target.value }))} className="bg-white/10 border-white/20 text-white" />
                   </div>
                   <div>
                     <label className="block text-sm font-semibold mb-2">Confirmar Contraseña</label>
-                    <Input type="password" className="bg-white/10 border-white/20 text-white" />
+                    <Input type="password" value={passwordForm.confirm} onChange={(e) => setPasswordForm(p => ({ ...p, confirm: e.target.value }))} className="bg-white/10 border-white/20 text-white" />
                   </div>
-                  <Button onClick={handleSave} className="bg-gradient-to-r from-[#f97316] to-[#fb923c] text-white font-bold">Actualizar Contraseña</Button>
+                  {passwordError && <p className="text-red-400 text-sm">{passwordError}</p>}
+                  <Button onClick={handleChangePassword} className="bg-gradient-to-r from-[#f97316] to-[#fb923c] text-white font-bold">Actualizar Contraseña</Button>
                   <div className="pt-6 border-t border-white/10">
                     <h3 className="font-semibold mb-2">Autenticación de dos factores (2FA)</h3>
                     <p className="text-sm text-white/60 mb-4">Añade una capa extra de seguridad a tu cuenta</p>

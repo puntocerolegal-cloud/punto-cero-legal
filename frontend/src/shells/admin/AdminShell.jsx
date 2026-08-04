@@ -43,6 +43,7 @@ function AdminShellRoutes() {
       <Route path="security" element={<ProtectedRoute require={ADMIN_ROLES}><AdminOSLayout title="Seguridad">{adminRegistry.security()}</AdminOSLayout></ProtectedRoute>} />
       <Route path="support-access" element={<ProtectedRoute require={ADMIN_ROLES}><AdminOSLayout title="Accesos de Soporte">{adminRegistry.supportAccess()}</AdminOSLayout></ProtectedRoute>} />
       <Route path="observability" element={<ProtectedRoute require={ADMIN_ROLES}><AdminOSLayout title="Observability Dashboard">{adminRegistry.observability()}</AdminOSLayout></ProtectedRoute>} />
+      <Route path="admission-requests" element={<ProtectedRoute require={ADMIN_ROLES}><AdminOSLayout title="Solicitudes de Incorporación">{adminRegistry.admissionRequests()}</AdminOSLayout></ProtectedRoute>} />
       <Route path="*" element={<Navigate to={location.pathname.startsWith('/admin') ? '/admin' : '/'} replace />} />
     </Routes>
   );

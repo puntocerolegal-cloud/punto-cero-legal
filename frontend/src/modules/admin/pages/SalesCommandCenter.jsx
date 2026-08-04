@@ -130,7 +130,7 @@ export function SalesCommandCenter() {
           <div className="bg-white/5 border border-white/10 rounded-lg p-6">
             <h3 className="text-white font-semibold mb-6">Top Agentes</h3>
             {topAgents.length === 0 ? (
-              <p className="text-white/40">Sin datos de agentes</p>
+              <p className="text-white/40">Los agentes que generen ventas aparecerán aquí con su ranking.</p>
             ) : (
               <div className="space-y-3">
                 {topAgents.map((agent, i) => (
@@ -153,7 +153,7 @@ export function SalesCommandCenter() {
           <div className="bg-white/5 border border-white/10 rounded-lg p-6">
             <h3 className="text-white font-semibold mb-6">Top Países</h3>
             {topCountries.length === 0 ? (
-              <p className="text-white/40">Sin datos de países</p>
+              <p className="text-white/40">Los países con operaciones activas aparecerán aquí.</p>
             ) : (
               <div className="space-y-3">
                 {topCountries.map((country, i) => (

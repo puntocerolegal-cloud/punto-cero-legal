@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Depends, status
+from fastapi import APIRouter, Body, HTTPException, Depends, Request, status
 from typing import List, Optional
 from datetime import datetime, timedelta
 import secrets
@@ -7,6 +7,7 @@ from models.firm import Firm, FirmCreate, FirmUpdate, FirmResponse, FirmRejectRe
 from models.user import UserActivateAccount
 from routes.auth import get_current_user
 from services.activation_service import ActivationService
+from services.user_identity_service import UserIdentityService
 from bson import ObjectId
 
 router = APIRouter(prefix="/firms", tags=["Firm OS"])
@@ -109,42 +110,22 @@ async def register_firm_lead(
     payload: dict,
     db: AsyncIOMotorDatabase = Depends(get_db),
 ):
-    """
-    SPRINT UX: Registro simplificado de firma desde landing page.
-
-    DIFERENCIAS vs /register:
-    - Solicita SOLO: nombre firma, contacto, email, WhatsApp, país, tamaño
-    - NO solicita: NIT, dirección, documento, tarjeta profesional, etc.
-    - Crea LEAD (lead en CRM), no firma completa
-    - Guarda metadata automáticamente detectada
-    - Dispara notificación en Admin OS
-    - NO crea usuario ni suscripción todavía
-
-    La firma se completa después en onboarding.
-    """
+    """Registro simplificado de firma desde landing page."""
     from utils import notifier
     from bson import ObjectId
+    from models.request_schemas import RegisterFirmLeadRequest
     import json
 
     try:
+        validated = RegisterFirmLeadRequest(**(payload or {}))
         # Extraer datos requeridos
-        firm_name = payload.get('name', '').strip()
-        contact_name = payload.get('contact_name', '').strip()
-        contact_email = payload.get('email', '').strip()
-        contact_phone = payload.get('phone', '').strip()
-        contact_country = payload.get('country', 'Colombia').strip()
+        firm_name = validated.firm_name
+        contact_name = validated.contact_name
+        contact_email = validated.contact_email
+        contact_phone = validated.phone or ''
+        contact_country = payload.get('country', 'Colombia')
         firm_size = payload.get('firm_size', 'solo')
         metadata = payload.get('metadata', {})
-
-        # Validaciones básicas
-        if not firm_name:
-            raise HTTPException(status_code=400, detail="Nombre de firma requerido")
-        if not contact_name:
-            raise HTTPException(status_code=400, detail="Nombre de contacto requerido")
-        if not contact_email:
-            raise HTTPException(status_code=400, detail="Email corporativo requerido")
-        if not contact_phone:
-            raise HTTPException(status_code=400, detail="WhatsApp requerido")
 
         # Verificar email duplicado en leads (no firma completa)
         existing_lead = await db.leads.find_one({
@@ -350,23 +331,21 @@ async def create_firm(
     # Generar una contraseña temporal aleatoria
     temp_password = secrets.token_urlsafe(12)
 
-    user_doc = {
-        "email": firm_data.founder_email,
-        "full_name": firm_data.founder_name,
-        "password_hash": get_password_hash(temp_password),
-        "phone": firm_data.founder_phone,
-        "bar_number": firm_data.founder_bar_number,
-        "role": "firm_owner",
-        "firm_id": firm_id,
-        "status": "ACTIVE",
-        "is_verified": True,
-        "country": "Colombia",
-        "created_at": datetime.utcnow(),
-        "updated_at": datetime.utcnow(),
-    }
-
-    user_result = await db.users.insert_one(user_doc)
-    owner_id = str(user_result.inserted_id)
+    user_result = await UserIdentityService.create_user(
+        db,
+        email=firm_data.founder_email,
+        full_name=firm_data.founder_name,
+        password_hash=get_password_hash(temp_password),
+        role="firm_owner",
+        registration_source="legal",
+        phone=firm_data.founder_phone,
+        bar_number=firm_data.founder_bar_number,
+        country="Colombia",
+        firm_id=firm_id,
+        status="ACTIVE",
+        is_verified=True,
+    )
+    owner_id = user_result["user_id"]
 
     # PASO 3: Actualizar la firma con el owner_id del nuevo usuario
     await db.firms.update_one(
@@ -1054,16 +1033,20 @@ async def get_firm_cases(
         if current_user.get("firm_id") != firm_id and str(current_user.get("_id")) != firm.get("owner_id"):
             raise HTTPException(status_code=403, detail="No tienes permiso para ver estos casos")
 
-    # Get lawyers from this firm
+    # Get all firm members (including owner)
     lawyers = await db.users.find({
         "firm_id": firm_id,
-        "role": {"$in": ["firm_lawyer", "lawyer"]}
     }).to_list(None)
     lawyer_ids = [str(l["_id"]) for l in lawyers]
+    if firm.get("owner_id") and firm["owner_id"] not in lawyer_ids:
+        lawyer_ids.append(firm["owner_id"])
 
-    # Get cases for these lawyers
+    # Get cases for these lawyers OR by organization_id
     cases = await db.cases.find({
-        "lawyer_id": {"$in": lawyer_ids}
+        "$or": [
+            {"lawyer_id": {"$in": lawyer_ids}},
+            {"organization_id": firm_id},
+        ]
     }).sort("created_at", -1).to_list(None)
 
     result = []
@@ -1107,16 +1090,18 @@ async def get_firm_clients(
         if current_user.get("firm_id") != firm_id and str(current_user.get("_id")) != firm.get("owner_id"):
             raise HTTPException(status_code=403, detail="No tienes permiso para ver estos clientes")
 
-    # Get lawyers from this firm
-    lawyers = await db.users.find({
-        "firm_id": firm_id,
-        "role": {"$in": ["firm_lawyer", "lawyer"]}
-    }).to_list(None)
+    # Get all firm members
+    lawyers = await db.users.find({"firm_id": firm_id}).to_list(None)
     lawyer_ids = [str(l["_id"]) for l in lawyers]
+    if firm.get("owner_id") and firm["owner_id"] not in lawyer_ids:
+        lawyer_ids.append(firm["owner_id"])
 
-    # Get cases for these lawyers
+    # Get cases for these lawyers or by org
     cases = await db.cases.find({
-        "lawyer_id": {"$in": lawyer_ids}
+        "$or": [
+            {"lawyer_id": {"$in": lawyer_ids}},
+            {"organization_id": firm_id},
+        ]
     }).to_list(None)
 
     # Collect unique clients
@@ -1345,3 +1330,80 @@ async def get_firm_trial_status(
             "subscription_plan": firm.get("subscription_plan"),
         }
     }
+
+
+import re
+
+def _generate_slug(name: str) -> str:
+    return re.sub(r'[^a-z0-9]+', '-', name.lower()).strip('-')
+
+
+@router.get("/{firm_id}/directory-settings")
+async def get_directory_settings(
+    firm_id: str,
+    current_user: dict = Depends(get_current_user),
+    db: AsyncIOMotorDatabase = Depends(get_db),
+):
+    if str(current_user.get("firm_id")) != firm_id:
+        raise HTTPException(status_code=403, detail="Acceso denegado")
+
+    if not ObjectId.is_valid(firm_id):
+        raise HTTPException(status_code=400, detail="ID inválido")
+
+    firm = await db.firms.find_one({"_id": ObjectId(firm_id)})
+    if not firm:
+        raise HTTPException(status_code=404, detail="Firma no encontrada")
+
+    slug = firm.get("slug") or _generate_slug(firm.get("name", ""))
+    if not firm.get("slug"):
+        await db.firms.update_one({"_id": ObjectId(firm_id)}, {"$set": {"slug": slug}})
+
+    return {
+        "success": True,
+        "data": {
+            "id": str(firm["_id"]),
+            "slug": slug,
+            "logo": firm.get("logo", ""),
+            "description": firm.get("description", ""),
+            "city": firm.get("city", ""),
+            "country": firm.get("country", ""),
+            "website": firm.get("website", ""),
+            "linkedin": firm.get("linkedin", ""),
+            "whatsapp": firm.get("whatsapp", ""),
+            "visibility_public": firm.get("visibility_public", False),
+            "practice_areas": firm.get("practice_areas", []),
+        }
+    }
+
+
+@router.put("/{firm_id}/directory-settings")
+async def update_directory_settings(
+    firm_id: str,
+    request: Request,
+    current_user: dict = Depends(get_current_user),
+    db: AsyncIOMotorDatabase = Depends(get_db),
+):
+    if str(current_user.get("firm_id")) != firm_id:
+        raise HTTPException(status_code=403, detail="Acceso denegado")
+
+    if not ObjectId.is_valid(firm_id):
+        raise HTTPException(status_code=400, detail="ID inválido")
+
+    settings_data = await request.json()
+
+    update_data = {
+        "logo": settings_data.get("logo", ""),
+        "description": settings_data.get("description", ""),
+        "website": settings_data.get("website", ""),
+        "linkedin": settings_data.get("linkedin", ""),
+        "whatsapp": settings_data.get("whatsapp", ""),
+        "city": settings_data.get("city", ""),
+        "country": settings_data.get("country", ""),
+        "practice_areas": settings_data.get("practice_areas", []),
+        "visibility_public": settings_data.get("visibility_public", False),
+        "updated_at": datetime.utcnow(),
+    }
+
+    await db.firms.update_one({"_id": ObjectId(firm_id)}, {"$set": update_data})
+
+    return {"success": True, "message": "Configuración actualizada"}

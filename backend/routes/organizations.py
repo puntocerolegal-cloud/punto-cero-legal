@@ -22,6 +22,7 @@ from utils.responses import ok, fail, OrgError
 from utils.tenant import get_tenant_context, require_write
 from utils.auth import get_password_hash
 from services import organization_service as svc
+from services.user_identity_service import UserIdentityService
 from routes.auth import get_current_user
 
 router = APIRouter(prefix="/organizations", tags=["Organizations · OS"])
@@ -176,22 +177,21 @@ async def create_firm_lawyer(
             raise HTTPException(status_code=400, detail="Este email ya está registrado")
 
         # Crear nuevo abogado
-        new_lawyer = {
-            "email": lawyer_data.get("email"),
-            "full_name": lawyer_data.get("full_name"),
-            "role": "lawyer",
-            "specialty": lawyer_data.get("specialty"),
-            "bar_number": lawyer_data.get("bar_number"),
-            "organizationId": org_id,
-            "status": "PENDING_VERIFICATION",
-            "is_verified": False,
-            "password_hash": None,  # Will be set after email verification
-            "created_at": datetime.utcnow(),
-            "updated_at": datetime.utcnow()
-        }
-
-        result = await db.users.insert_one(new_lawyer)
-        new_lawyer["_id"] = str(result.inserted_id)
+        result = await UserIdentityService.create_user(
+            db,
+            email=lawyer_data.get("email"),
+            full_name=lawyer_data.get("full_name"),
+            password_hash="pending_verification",
+            role="lawyer",
+            registration_source="legal",
+            specialty=lawyer_data.get("specialty"),
+            bar_number=lawyer_data.get("bar_number"),
+            organization_id=org_id,
+            status="PENDING_VERIFICATION",
+            is_verified=False,
+        )
+        new_lawyer = result["user_doc"]
+        new_lawyer["_id"] = result["user_id"]
 
         return JSONResponse(
             status_code=201,

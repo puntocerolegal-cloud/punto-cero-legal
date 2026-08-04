@@ -156,9 +156,28 @@ async def get_organizations(db, ctx: dict, status: Optional[str] = None) -> list
 
 
 async def get_dashboard(db, ctx: dict) -> dict:
-    """Consolidado para el frontend: lista + KPIs (shape compatible con la UI)."""
+    """Consolidado para el frontend: lista + KPIs (shape compatible con la UI).
+    Falls back to `firms` collection when `organizations` is empty."""
     orgs = await get_organizations(db, ctx)
-    active = [o for o in orgs if o.get("status") == "active"]
+
+    if not orgs:
+        firms = await db.firms.find({}).sort("created_at", -1).to_list(200)
+        orgs = []
+        for f in firms:
+            users_count = await db.users.count_documents({
+                "$or": [{"firm_id": str(f["_id"])}, {"organization_id": str(f["_id"])}]
+            })
+            orgs.append(_serialize({
+                **f,
+                "name": f.get("name", "Sin nombre"),
+                "status": (f.get("status") or "").lower(),
+                "vertical": f.get("vertical") or "legal",
+                "users": users_count,
+                "mrr": f.get("mrr", 0),
+                "plan": f.get("plan", "professional"),
+            }))
+
+    active = [o for o in orgs if o.get("status") in ("active", "ACTIVE")]
     at_risk = [o for o in orgs if o.get("status") in ("at_risk", "suspended")]
     total_users = sum(int(o.get("users", 0) or 0) for o in orgs)
     return {

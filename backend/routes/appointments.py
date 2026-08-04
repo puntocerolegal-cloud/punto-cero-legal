@@ -5,6 +5,7 @@ from motor.motor_asyncio import AsyncIOMotorDatabase
 from models.appointment import AppointmentCreate, Appointment
 from bson import ObjectId
 
+from routes.auth import get_current_user
 from utils import notifier
 
 router = APIRouter(prefix="/appointments", tags=["Legal Agenda"])
@@ -14,8 +15,14 @@ async def get_db():
     return db
 
 @router.post("/", response_model=dict)
-async def create_appointment(appointment_data: AppointmentCreate, db: AsyncIOMotorDatabase = Depends(get_db)):
-    appointment_dict = appointment_data.model_dump()
+async def create_appointment(appointment_data: AppointmentCreate, current_user: dict = Depends(get_current_user), db: AsyncIOMotorDatabase = Depends(get_db)):
+    appointment_dict = appointment_data.model_dump(exclude_none=True)
+    appointment_dict["lawyer_id"] = appointment_dict.get("lawyer_id") or str(current_user["_id"])
+    appointment_dict["organization_id"] = current_user.get("organization_id")
+    if not appointment_dict.get("start_time") and appointment_dict.get("date"):
+        time_str = appointment_dict.get("time", "09:00")
+        appointment_dict["start_time"] = datetime.fromisoformat(f"{appointment_dict['date']}T{time_str}:00")
+        appointment_dict["end_time"] = appointment_dict["start_time"] + timedelta(hours=1)
     appointment_dict["reminder_sent"] = False        # recordatorio 24h
     appointment_dict["reminder_day_sent"] = False     # recordatorio el día del evento
     appointment_dict["created_at"] = datetime.utcnow()
@@ -38,11 +45,15 @@ async def create_appointment(appointment_data: AppointmentCreate, db: AsyncIOMot
 
 
 @router.post("/run-reminders", response_model=dict)
-async def run_reminders(db: AsyncIOMotorDatabase = Depends(get_db)):
+async def run_reminders(current_user: dict = Depends(get_current_user), db: AsyncIOMotorDatabase = Depends(get_db)):
     """Escanea la agenda y envía recordatorios por 3 canales (app, email, WhatsApp):
       • 24 horas antes del evento (reminder_sent)
       • el mismo día del evento (reminder_day_sent)
-    Pensado para ejecutarse por cron. Idempotente vía banderas en cada cita."""
+    Pensado para ejecutarse por cron. Idempotente vía banderas en cada cita.
+    Solo accesible para administradores."""
+    # Validar que el usuario es admin
+    if current_user.get("role") not in ["admin", "admin_general"]:
+        raise HTTPException(403, "No autorizado: solo administradores pueden ejecutar recordatorios")
     now = datetime.utcnow()
     sent_24h = sent_day = 0
 
@@ -106,10 +117,19 @@ async def get_appointments(
     case_id: str = None,
     start_date: str = None,
     end_date: str = None,
+    current_user: dict = Depends(get_current_user),
     db: AsyncIOMotorDatabase = Depends(get_db)
 ):
-    query = {}
+    # Validar acceso: usar organization_id del usuario autenticado
+    organization_id = current_user.get("organization_id")
+    if not organization_id:
+        raise HTTPException(403, "Usuario sin organización asignada")
+    
+    query = {"organization_id": organization_id}
     if lawyer_id:
+        # Validar que el lawyer_id pertenece a la organización
+        if lawyer_id != str(current_user["_id"]) and current_user.get("role") not in ["admin", "admin_general"]:
+            raise HTTPException(403, "No autorizado")
         query["lawyer_id"] = lawyer_id
     if case_id:
         query["case_id"] = case_id
@@ -126,15 +146,27 @@ async def get_appointments(
     return appointments
 
 @router.get("/{appointment_id}", response_model=dict)
-async def get_appointment(appointment_id: str, db: AsyncIOMotorDatabase = Depends(get_db)):
-    appointment = await db.appointments.find_one({"_id": ObjectId(appointment_id)})
+async def get_appointment(appointment_id: str, current_user: dict = Depends(get_current_user), db: AsyncIOMotorDatabase = Depends(get_db)):
+    # Validar que la cita pertenece a la organización del usuario
+    appointment = await db.appointments.find_one({
+        "_id": ObjectId(appointment_id),
+        "organization_id": current_user.get("organization_id")
+    })
     if not appointment:
         raise HTTPException(status_code=404, detail="Appointment not found")
     appointment["_id"] = str(appointment["_id"])
     return appointment
 
 @router.patch("/{appointment_id}", response_model=dict)
-async def update_appointment(appointment_id: str, updates: dict, db: AsyncIOMotorDatabase = Depends(get_db)):
+async def update_appointment(appointment_id: str, updates: dict, current_user: dict = Depends(get_current_user), db: AsyncIOMotorDatabase = Depends(get_db)):
+    # Validar que la cita pertenece a la organización del usuario
+    appointment = await db.appointments.find_one({
+        "_id": ObjectId(appointment_id),
+        "organization_id": current_user.get("organization_id")
+    })
+    if not appointment:
+        raise HTTPException(status_code=404, detail="Appointment not found")
+    
     # Solo campos permitidos; convierte fechas ISO a datetime
     allowed = {"title", "description", "event_type", "start_time", "end_time", "location", "status"}
     update_data = {k: v for k, v in updates.items() if k in allowed and v is not None}
@@ -153,7 +185,15 @@ async def update_appointment(appointment_id: str, updates: dict, db: AsyncIOMoto
     return appt
 
 @router.delete("/{appointment_id}")
-async def delete_appointment(appointment_id: str, db: AsyncIOMotorDatabase = Depends(get_db)):
+async def delete_appointment(appointment_id: str, current_user: dict = Depends(get_current_user), db: AsyncIOMotorDatabase = Depends(get_db)):
+    # Validar que la cita pertenece a la organización del usuario
+    appointment = await db.appointments.find_one({
+        "_id": ObjectId(appointment_id),
+        "organization_id": current_user.get("organization_id")
+    })
+    if not appointment:
+        raise HTTPException(status_code=404, detail="Appointment not found")
+    
     result = await db.appointments.delete_one({"_id": ObjectId(appointment_id)})
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Appointment not found")

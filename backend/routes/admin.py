@@ -2,8 +2,9 @@ from fastapi import APIRouter, HTTPException, Header, Depends
 from typing import Optional, List
 from datetime import datetime, date, timedelta
 from motor.motor_asyncio import AsyncIOMotorDatabase
-from utils.auth import decode_token
+from utils.auth import decode_token, get_password_hash
 from bson import ObjectId
+import secrets
 
 router = APIRouter(prefix="/admin", tags=["Admin Panel"])
 
@@ -249,15 +250,29 @@ async def list_pending_users(admin = Depends(get_current_admin), db: AsyncIOMoto
 
 @router.post("/access-audit/{user_id}/approve")
 async def approve_user_access(user_id: str, admin = Depends(get_current_admin), db: AsyncIOMotorDatabase = Depends(get_db)):
-    """Aprobar acceso de un usuario pendiente"""
+    """Aprobar acceso de un usuario pendiente y enviar credenciales por email"""
     if admin["role"] not in ["admin", "admin_general"]:
         raise HTTPException(status_code=403, detail="Solo ADMIN_GENERAL puede aprobar")
     
+    # Obtener usuario
+    user = await db.users.find_one({"_id": ObjectId(user_id)})
+    if not user:
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
+    
+    # Generar nueva contraseña temporal
+    temp_password = secrets.token_urlsafe(12)
+    password_hash = get_password_hash(temp_password)
+    expires_at = datetime.utcnow() + timedelta(hours=72)
+    
+    # Actualizar usuario
     result = await db.users.update_one(
         {"_id": ObjectId(user_id)},
         {"$set": {
             "is_verified": True,
             "status": "ACTIVE",
+            "password_hash": password_hash,
+            "requires_password_change": True,
+            "activation_expires_at": expires_at,
             "verified_at": datetime.utcnow(),
             "verified_by": admin["_id"],
             "updated_at": datetime.utcnow()
@@ -267,25 +282,100 @@ async def approve_user_access(user_id: str, admin = Depends(get_current_admin), 
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="Usuario no encontrado")
     
+    # Enviar correo de aprobación con credenciales
+    try:
+        from services.activation_service import ActivationService
+        email_result = await ActivationService.send_welcome_email(
+            email=user["email"],
+            full_name=user["full_name"],
+            temp_password=temp_password,
+            expires_at=expires_at,
+            firm_name=user.get("firm_name")
+        )
+        email_sent = email_result.get("sent", False)
+        email_trace = email_result.get("email_trace_id", "unknown")
+    except Exception as e:
+        email_sent = False
+        email_trace = "error"
+        logger.warning(f"[APPROVE_USER] Error enviando email: {str(e)}")
+    
     # Log de auditoría
     await db.audit_logs.insert_one({
         "action": "user_approved",
         "admin_id": admin["_id"],
         "admin_name": admin.get("full_name"),
         "target_user_id": user_id,
+        "target_user_email": user["email"],
+        "email_sent": email_sent,
+        "email_trace_id": email_trace,
         "timestamp": datetime.utcnow()
     })
     
-    return {"message": "Acceso aprobado exitosamente", "user_id": user_id}
+    return {
+        "message": "Acceso aprobado exitosamente. Credenciales enviadas por email.",
+        "user_id": user_id,
+        "email": user["email"],
+        "credentials": {
+            "email": user["email"],
+            "temp_password": temp_password,
+            "expires_at": expires_at.isoformat()
+        },
+        "email_notification": {
+            "sent": email_sent,
+            "trace_id": email_trace
+        }
+    }
 
 @router.post("/access-audit/{user_id}/reject")
 async def reject_user_access(user_id: str, admin = Depends(get_current_admin), db: AsyncIOMotorDatabase = Depends(get_db)):
-    """Rechazar acceso de un usuario"""
+    """Rechazar acceso de un usuario y enviar notificación por email"""
     if admin["role"] not in ["admin", "admin_general"]:
         raise HTTPException(status_code=403, detail="Solo ADMIN_GENERAL puede rechazar")
     
+    # Obtener usuario
+    user = await db.users.find_one({"_id": ObjectId(user_id)})
+    if not user:
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
+    
+    # Actualizar estado
     await db.users.update_one(
         {"_id": ObjectId(user_id)},
-        {"$set": {"status": "suspended", "is_verified": False, "updated_at": datetime.utcnow()}}
+        {"$set": {"status": "REJECTED", "is_verified": False, "updated_at": datetime.utcnow()}}
     )
-    return {"message": "Acceso rechazado", "user_id": user_id}
+    
+    # Enviar correo de rechazo
+    try:
+        from utils.notifier import send_email_request_rejected
+        email_result = send_email_request_rejected(
+            to_email=user["email"],
+            full_name=user["full_name"],
+            firm_name=user.get("firm_name", "Punto Cero Legal"),
+            rejection_reason="Tu solicitud de acceso no fue aprobada en esta ocasión."
+        )
+        email_sent = email_result.get("sent", False)
+        email_trace = email_result.get("email_trace_id", "unknown")
+    except Exception as e:
+        email_sent = False
+        email_trace = "error"
+        logger.warning(f"[REJECT_USER] Error enviando email: {str(e)}")
+    
+    # Log de auditoría
+    await db.audit_logs.insert_one({
+        "action": "user_rejected",
+        "admin_id": admin["_id"],
+        "admin_name": admin.get("full_name"),
+        "target_user_id": user_id,
+        "target_user_email": user["email"],
+        "email_sent": email_sent,
+        "email_trace_id": email_trace,
+        "timestamp": datetime.utcnow()
+    })
+    
+    return {
+        "message": "Acceso rechazado. Notificación enviada por email.",
+        "user_id": user_id,
+        "email_notification": {
+            "sent": email_sent,
+            "trace_id": email_trace
+        }
+    }

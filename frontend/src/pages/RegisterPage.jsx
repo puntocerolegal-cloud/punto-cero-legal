@@ -59,16 +59,18 @@ export const RegisterPage = () => {
       const userData = response?.user || response;
       const activationData = response?.activation;
       
-      if (activationData?.email_sent || userData?.status === 'PENDING_VERIFICATION') {
-        // FLUJO ACTIVACIÓN: usuario debe esperar email y cambiar contraseña
+      if (userData?.status === 'PENDING_VERIFICATION') {
+        const emailSent = activationData?.email_sent === true;
         navigate('/verificacion-pendiente', {
           state: {
             email: userData.email,
-            message: 'Hemos enviado tus credenciales de acceso. Revisa tu correo para continuar.',
+            message: emailSent
+              ? 'Hemos enviado tus credenciales de acceso. Revisa tu correo para continuar.'
+              : 'Tu cuenta fue creada, pero no fue posible enviar las credenciales. Contacta a soporte para solicitar un reenvío.',
             activation_note: activationData?.note
           }
         });
-      } else if (userData?.is_verified === false || userData?.status === 'PENDING_VERIFICATION') {
+      } else if (userData?.is_verified === false) {
         // Compatibilidad con flujo anterior
         navigate('/verificacion-pendiente');
       } else if (planFromUrl) {

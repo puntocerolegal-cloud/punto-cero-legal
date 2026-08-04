@@ -81,19 +81,22 @@ async def list_clients(
     current_user: dict = Depends(get_current_user),
     db: AsyncIOMotorDatabase = Depends(get_db),
 ):
-    # La identidad viene del token, NO de un query param manipulable.
     lawyer_id = str(current_user["_id"])
     organization_id = current_user.get("organization_id")
-    
-    # Validar que el usuario tiene organización
+
     if not organization_id:
         raise HTTPException(403, "Usuario sin organización asignada")
-    
-    # Filtrar por lawyer_id Y organization_id para aislamiento multi-tenant
-    docs = await db.clients.find({
-        "lawyer_id": lawyer_id,
-        "organization_id": organization_id
-    }).sort("created_at", -1).to_list(1000)
+
+    is_firm_role = current_user.get("role") in ["firm_owner", "firm_admin", "admin", "admin_general"]
+    if is_firm_role:
+        query = {"$or": [
+            {"organization_id": organization_id},
+            {"lawyer_id": lawyer_id},
+        ]}
+    else:
+        query = {"lawyer_id": lawyer_id}
+
+    docs = await db.clients.find(query).sort("created_at", -1).to_list(1000)
     return [await _serialize(d, db) for d in docs]
 
 
@@ -124,17 +127,21 @@ async def update_client(
 ):
     oid = _oid(client_id)
     organization_id = current_user.get("organization_id")
-    
-    # Validar que el cliente pertenece a la organización del usuario
-    client = await db.clients.find_one({
-        "_id": oid,
-        "organization_id": organization_id
-    })
+    lawyer_id = str(current_user["_id"])
+    is_firm_role = current_user.get("role") in ["firm_owner", "firm_admin", "admin", "admin_general"]
+
+    client = await db.clients.find_one({"_id": oid})
     if not client:
         raise HTTPException(404, "Cliente no encontrado")
-    
-    # 403 si el cliente no pertenece al abogado autenticado.
-    require_owner(client, current_user)
+
+    if is_firm_role:
+        client_org = client.get("organization_id")
+        client_lawyer = client.get("lawyer_id")
+        if client_org != organization_id and client_lawyer != lawyer_id:
+            raise HTTPException(403, "No tiene autorización sobre este recurso")
+    else:
+        require_owner(client, current_user)
+
     update = {k: v for k, v in payload.model_dump().items() if v is not None}
     update["updated_at"] = datetime.utcnow()
     await db.clients.update_one({"_id": oid}, {"$set": update})
@@ -149,8 +156,21 @@ async def delete_client(
     db: AsyncIOMotorDatabase = Depends(get_db),
 ):
     oid = _oid(client_id)
+    organization_id = current_user.get("organization_id")
+    lawyer_id = str(current_user["_id"])
+    is_firm_role = current_user.get("role") in ["firm_owner", "firm_admin", "admin", "admin_general"]
+
     client = await db.clients.find_one({"_id": oid})
-    # Misma validación de ownership que update.
-    require_owner(client, current_user)
+    if not client:
+        raise HTTPException(404, "Cliente no encontrado")
+
+    if is_firm_role:
+        client_org = client.get("organization_id")
+        client_lawyer = client.get("lawyer_id")
+        if client_org != organization_id and client_lawyer != lawyer_id:
+            raise HTTPException(403, "No tiene autorización sobre este recurso")
+    else:
+        require_owner(client, current_user)
+
     await db.clients.delete_one({"_id": oid})
     return None

@@ -9,7 +9,7 @@ TS = int(time.time())
 
 ADMIN_CREDS = {"email": "darwin@puntocerolegal.com", "password": "Admin2025!"}
 
-EXPECTED_CLIENT_MSG = "Solicitud recibida. Un especialista legal revisará su caso y le contactaremos pronto."
+EXPECTED_CLIENT_MSG = "Solicitud recibida. Te contactaremos por WhatsApp en breve y un especialista legal revisará tu caso."
 EXPECTED_LAWYER_MSG = "Perfil profesional enviado correctamente. Nuestro equipo evaluará su incorporación y le notificaremos a través de su correo registrado."
 
 

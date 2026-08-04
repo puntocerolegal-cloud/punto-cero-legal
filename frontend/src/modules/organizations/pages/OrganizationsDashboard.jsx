@@ -44,7 +44,7 @@ export function OrganizationsDashboard() {
   return (
     <div className="space-y-8">
       <div className="rounded-xl border border-[#3b82f6]/30 bg-[#3b82f6]/[0.06] px-4 py-2.5 text-xs text-[#93c5fd]">
-        Módulo Organizaciones · representación visual del sistema Multi-Tenant · datos de demostración (sin backend conectado).
+        Módulo Organizaciones · representación visual del sistema Multi-Tenant.
       </div>
 
       {/* KPIs */}

@@ -19,16 +19,20 @@ async def create_meeting(
     db: AsyncIOMotorDatabase = Depends(get_db)
 ):
     import uuid
-    
-    # Validar que el caso pertenece al usuario
-    case = await db.cases.find_one({
-        "_id": ObjectId(meeting_data.case_id),
-        "organization_id": current_user.get("organization_id")
-    })
-    if not case:
-        raise HTTPException(403, "No autorizado: caso no pertenece a su organización")
-    
-    meeting_dict = meeting_data.model_dump()
+
+    if meeting_data.case_id:
+        case = await db.cases.find_one({
+            "_id": ObjectId(meeting_data.case_id),
+            "organization_id": current_user.get("organization_id")
+        })
+        if not case:
+            raise HTTPException(403, "No autorizado: caso no pertenece a su organización")
+
+    meeting_dict = meeting_data.model_dump(exclude_none=True)
+    meeting_dict["host_id"] = meeting_dict.get("host_id") or str(current_user["_id"])
+    meeting_dict["organization_id"] = current_user.get("organization_id")
+    if meeting_dict.get("scheduled_at") and not meeting_dict.get("scheduled_time"):
+        meeting_dict["scheduled_time"] = meeting_dict["scheduled_at"]
     meeting_dict["room_id"] = str(uuid.uuid4())
     meeting_dict["meeting_link"] = f"https://meet.puntocero.legal/room/{meeting_dict['room_id']}"
     meeting_dict["created_at"] = datetime.utcnow()
@@ -143,7 +147,15 @@ async def _update_case_financials(db, meeting: dict, duration_minutes: int) -> f
 
 
 @router.patch("/{meeting_id}", response_model=dict)
-async def update_meeting(meeting_id: str, meeting_update: MeetingUpdate, db: AsyncIOMotorDatabase = Depends(get_db)):
+async def update_meeting(meeting_id: str, meeting_update: MeetingUpdate, current_user: dict = Depends(get_current_user), db: AsyncIOMotorDatabase = Depends(get_db)):
+    # Validar que la reunión pertenece a la organización del usuario
+    meeting = await db.meetings.find_one({
+        "_id": ObjectId(meeting_id),
+        "organization_id": current_user.get("organization_id")
+    })
+    if not meeting:
+        raise HTTPException(status_code=404, detail="Meeting not found")
+    
     update_data = {k: v for k, v in meeting_update.model_dump().items() if v is not None}
     update_data["updated_at"] = datetime.utcnow()
     
@@ -160,12 +172,16 @@ async def update_meeting(meeting_id: str, meeting_update: MeetingUpdate, db: Asy
     return meeting
 
 @router.post("/{meeting_id}/complete", response_model=dict)
-async def complete_meeting(meeting_id: str, db: AsyncIOMotorDatabase = Depends(get_db)):
+async def complete_meeting(meeting_id: str, current_user: dict = Depends(get_current_user), db: AsyncIOMotorDatabase = Depends(get_db)):
     """
     INTEGRACIÓN CRÍTICA: Sala de Conferencias → Finanzas
     Al completar reunión, actualiza horas facturables automáticamente
     """
-    meeting = await db.meetings.find_one({"_id": ObjectId(meeting_id)})
+    # Validar que la reunión pertenece a la organización del usuario
+    meeting = await db.meetings.find_one({
+        "_id": ObjectId(meeting_id),
+        "organization_id": current_user.get("organization_id")
+    })
     if not meeting:
         raise HTTPException(status_code=404, detail="Meeting not found")
     

@@ -3,6 +3,7 @@ from typing import List
 from datetime import datetime, date, timedelta
 from motor.motor_asyncio import AsyncIOMotorDatabase
 from bson import ObjectId
+from routes.auth import get_current_user
 
 router = APIRouter(prefix="/dashboard", tags=["Dashboard & KPIs"])
 
@@ -11,38 +12,46 @@ async def get_db():
     return db
 
 @router.get("/kpis/{lawyer_id}", response_model=dict)
-async def get_lawyer_kpis(lawyer_id: str, days: int = 30, db: AsyncIOMotorDatabase = Depends(get_db)):
+async def get_lawyer_kpis(lawyer_id: str, days: int = 30, current_user: dict = Depends(get_current_user), db: AsyncIOMotorDatabase = Depends(get_db)):
     """
     DASHBOARD PRINCIPAL: Métricas en Tiempo Real
     Agrega datos de todos los módulos para generar KPIs
     """
     start_date = date.today() - timedelta(days=days)
     
+    # Validar que el usuario accede a sus propios KPIs o es admin
+    if lawyer_id != str(current_user["_id"]) and current_user.get("role") not in ["admin", "admin_general"]:
+        raise HTTPException(403, "No autorizado")
+    
+    # Usar organization_id para filtrar
+    organization_id = current_user.get("organization_id")
+    
     # Total cases
-    total_cases = await db.cases.count_documents({"lawyer_id": lawyer_id})
-    active_cases = await db.cases.count_documents({"lawyer_id": lawyer_id, "status": {"$in": ["open", "in_progress"]}})
-    closed_cases = await db.cases.count_documents({"lawyer_id": lawyer_id, "status": "closed"})
+    total_cases = await db.cases.count_documents({"lawyer_id": lawyer_id, "organization_id": organization_id})
+    active_cases = await db.cases.count_documents({"lawyer_id": lawyer_id, "organization_id": organization_id, "status": {"$in": ["open", "in_progress"]}})
+    closed_cases = await db.cases.count_documents({"lawyer_id": lawyer_id, "organization_id": organization_id, "status": "closed"})
     
     # Revenue
     pipeline = [
-        {"$match": {"lawyer_id": lawyer_id, "status": "paid"}},
+        {"$match": {"lawyer_id": lawyer_id, "organization_id": organization_id, "status": "paid"}},
         {"$group": {"_id": None, "total_revenue": {"$sum": "$amount"}}}
     ]
     revenue_result = await db.invoices.aggregate(pipeline).to_list(1)
     total_revenue = revenue_result[0]["total_revenue"] if revenue_result else 0.0
     
     # Billable hours
-    cases = await db.cases.find({"lawyer_id": lawyer_id}).to_list(1000)
+    cases = await db.cases.find({"lawyer_id": lawyer_id, "organization_id": organization_id}).to_list(1000)
     total_billable_hours = sum(case.get("billable_hours", 0) for case in cases)
     
     # Leads
-    total_leads = await db.leads.count_documents({"lawyer_id": lawyer_id})
-    converted_leads = await db.leads.count_documents({"lawyer_id": lawyer_id, "status": "converted"})
+    total_leads = await db.leads.count_documents({"lawyer_id": lawyer_id, "organization_id": organization_id})
+    converted_leads = await db.leads.count_documents({"lawyer_id": lawyer_id, "organization_id": organization_id, "status": "converted"})
     conversion_rate = (converted_leads / total_leads * 100) if total_leads > 0 else 0
     
     # Meetings
     meetings_held = await db.meetings.count_documents({
         "host_id": lawyer_id,
+        "organization_id": organization_id,
         "status": "completed",
         "start_time": {"$gte": datetime.combine(start_date, datetime.min.time())}
     })
@@ -50,12 +59,14 @@ async def get_lawyer_kpis(lawyer_id: str, days: int = 30, db: AsyncIOMotorDataba
     # Pending invoices
     pending_invoices = await db.invoices.count_documents({
         "lawyer_id": lawyer_id,
+        "organization_id": organization_id,
         "status": {"$in": ["draft", "sent", "overdue"]}
     })
     
     # Upcoming appointments
     upcoming_appointments = await db.appointments.count_documents({
         "lawyer_id": lawyer_id,
+        "organization_id": organization_id,
         "start_time": {"$gte": datetime.utcnow()},
         "status": "scheduled"
     })
@@ -82,17 +93,24 @@ async def get_lawyer_kpis(lawyer_id: str, days: int = 30, db: AsyncIOMotorDataba
     }
 
 @router.get("/alerts/{lawyer_id}", response_model=List[dict])
-async def get_dashboard_alerts(lawyer_id: str, db: AsyncIOMotorDatabase = Depends(get_db)):
+async def get_dashboard_alerts(lawyer_id: str, current_user: dict = Depends(get_current_user), db: AsyncIOMotorDatabase = Depends(get_db)):
     """
     Alertas del Dashboard: Vencimientos, llamadas pendientes, nuevos leads
     """
     alerts = []
+    
+    # Validar acceso
+    if lawyer_id != str(current_user["_id"]) and current_user.get("role") not in ["admin", "admin_general"]:
+        raise HTTPException(403, "No autorizado")
+    
+    organization_id = current_user.get("organization_id")
     
     # Cases approaching deadline
     today = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
     upcoming_deadline = today + timedelta(days=7)
     urgent_cases = await db.cases.find({
         "lawyer_id": lawyer_id,
+        "organization_id": organization_id,
         "status": {"$in": ["open", "in_progress"]},
         "deadline": {"$lte": upcoming_deadline, "$gte": today}
     }).to_list(10)
@@ -116,6 +134,7 @@ async def get_dashboard_alerts(lawyer_id: str, db: AsyncIOMotorDatabase = Depend
     # New leads
     new_leads = await db.leads.count_documents({
         "lawyer_id": lawyer_id,
+        "organization_id": organization_id,
         "status": "new"
     })
     
@@ -132,6 +151,7 @@ async def get_dashboard_alerts(lawyer_id: str, db: AsyncIOMotorDatabase = Depend
     
     today_appointments = await db.appointments.find({
         "lawyer_id": lawyer_id,
+        "organization_id": organization_id,
         "start_time": {"$gte": today_start, "$lte": today_end},
         "status": "scheduled"
     }).sort("start_time", 1).to_list(10)
@@ -147,6 +167,7 @@ async def get_dashboard_alerts(lawyer_id: str, db: AsyncIOMotorDatabase = Depend
     # Overdue invoices
     overdue_count = await db.invoices.count_documents({
         "lawyer_id": lawyer_id,
+        "organization_id": organization_id,
         "status": "overdue"
     })
     
@@ -161,10 +182,15 @@ async def get_dashboard_alerts(lawyer_id: str, db: AsyncIOMotorDatabase = Depend
 
 
 @router.get("/crm-report/{lawyer_id}", response_model=dict)
-async def crm_report(lawyer_id: str, db: AsyncIOMotorDatabase = Depends(get_db)):
+async def crm_report(lawyer_id: str, current_user: dict = Depends(get_current_user), db: AsyncIOMotorDatabase = Depends(get_db)):
     """CRM CENTRAL: el cerebro de la oficina. Reportes agregados de todos los
     módulos + gráficas + recomendaciones inteligentes basadas en los datos."""
-    cases = await db.cases.find({"lawyer_id": lawyer_id}).to_list(5000)
+    # Validar acceso
+    if lawyer_id != str(current_user["_id"]) and current_user.get("role") not in ["admin", "admin_general"]:
+        raise HTTPException(403, "No autorizado")
+    
+    organization_id = current_user.get("organization_id")
+    cases = await db.cases.find({"lawyer_id": lawyer_id, "organization_id": organization_id}).to_list(5000)
 
     # Casos por estado (es)
     by_estado = {}
@@ -201,18 +227,18 @@ async def crm_report(lawyer_id: str, db: AsyncIOMotorDatabase = Depends(get_db))
 
     # Clientes nuevos este mes
     month_start = datetime.combine(date.today().replace(day=1), datetime.min.time())
-    new_clients = await db.clients.count_documents({"lawyer_id": lawyer_id, "created_at": {"$gte": month_start}})
-    total_clients = await db.clients.count_documents({"lawyer_id": lawyer_id})
+    new_clients = await db.clients.count_documents({"lawyer_id": lawyer_id, "organization_id": organization_id, "created_at": {"$gte": month_start}})
+    total_clients = await db.clients.count_documents({"lawyer_id": lawyer_id, "organization_id": organization_id})
 
     success_rate = round((won / closed * 100), 1) if closed else 0.0
 
     # Recomendaciones inteligentes
     recs = []
-    new_leads = await db.leads.count_documents({"lawyer_id": lawyer_id, "status": "new"})
+    new_leads = await db.leads.count_documents({"lawyer_id": lawyer_id, "organization_id": organization_id, "status": "new"})
     if new_leads:
         recs.append({"icon": "Users", "priority": "alta",
                      "text": f"Tienes {new_leads} leads sin contactar. Contáctalos hoy para no perder conversiones."})
-    overdue = await db.invoices.count_documents({"lawyer_id": lawyer_id, "status": {"$in": ["overdue", "sent"]}})
+    overdue = await db.invoices.count_documents({"lawyer_id": lawyer_id, "organization_id": organization_id, "status": {"$in": ["overdue", "sent"]}})
     if overdue:
         recs.append({"icon": "Receipt", "priority": "alta",
                      "text": f"{overdue} factura(s) por cobrar. Envía un recordatorio de pago."})
@@ -241,8 +267,12 @@ async def crm_report(lawyer_id: str, db: AsyncIOMotorDatabase = Depends(get_db))
 
 
 @router.get("/notifications/{lawyer_id}", response_model=dict)
-async def lawyer_notifications(lawyer_id: str, db: AsyncIOMotorDatabase = Depends(get_db)):
+async def lawyer_notifications(lawyer_id: str, current_user: dict = Depends(get_current_user), db: AsyncIOMotorDatabase = Depends(get_db)):
     """Campana del dashboard: notificaciones dirigidas al abogado."""
+    # Validar acceso
+    if lawyer_id != str(current_user["_id"]) and current_user.get("role") not in ["admin", "admin_general"]:
+        raise HTTPException(403, "No autorizado")
+    
     docs = await db.notifications.find(
         {"$or": [{"target": lawyer_id}, {"user_id": lawyer_id}]}
     ).sort("created_at", -1).to_list(50)
@@ -262,13 +292,25 @@ async def lawyer_notifications(lawyer_id: str, db: AsyncIOMotorDatabase = Depend
 
 
 @router.post("/notifications/{notification_id}/read", response_model=dict)
-async def mark_notification_read(notification_id: str, db: AsyncIOMotorDatabase = Depends(get_db)):
+async def mark_notification_read(notification_id: str, current_user: dict = Depends(get_current_user), db: AsyncIOMotorDatabase = Depends(get_db)):
+    # Validar que la notificación pertenece al usuario
+    notification = await db.notifications.find_one({
+        "_id": ObjectId(notification_id),
+        "$or": [{"target": str(current_user["_id"])}, {"user_id": str(current_user["_id"])}]
+    })
+    if not notification:
+        raise HTTPException(404, "Notificación no encontrada")
+    
     await db.notifications.update_one({"_id": ObjectId(notification_id)}, {"$set": {"read": True}})
     return {"ok": True}
 
 
 @router.post("/notifications/{lawyer_id}/read-all", response_model=dict)
-async def mark_all_read(lawyer_id: str, db: AsyncIOMotorDatabase = Depends(get_db)):
+async def mark_all_read(lawyer_id: str, current_user: dict = Depends(get_current_user), db: AsyncIOMotorDatabase = Depends(get_db)):
+    # Validar acceso
+    if lawyer_id != str(current_user["_id"]) and current_user.get("role") not in ["admin", "admin_general"]:
+        raise HTTPException(403, "No autorizado")
+    
     await db.notifications.update_many(
         {"$or": [{"target": lawyer_id}, {"user_id": lawyer_id}], "read": {"$ne": True}},
         {"$set": {"read": True}},

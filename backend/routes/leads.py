@@ -10,6 +10,7 @@ from routes.auth import get_current_user
 from security.ownership import require_owner
 from security.tenant_scope import validate_org_ownership, build_org_filter
 from services.commission_service import CommissionService
+from services.user_identity_service import UserIdentityService
 
 router = APIRouter(prefix="/leads", tags=["CRM - Leads"])
 
@@ -38,7 +39,7 @@ def _create_case_payload(lead: dict, client_id: str, lead_id: str) -> dict:
         "description": lead["description"],
         "status": "open",
         "priority": "medium",
-        "start_date": date.today(),
+        "start_date": datetime.combine(date.today(), datetime.min.time()),
         "documents": [],
         "billable_hours": 0.0,
         "total_billed": 0.0,
@@ -178,23 +179,22 @@ async def convert_lead_to_case(
     if lead.get("status") == "converted":
         raise HTTPException(status_code=400, detail="Lead already converted")
 
-    client_data = {
-        "email": lead["client_email"],
-        "full_name": lead["client_name"],
-        "phone": lead["client_phone"],
-        "role": "client",
-        "status": "active",
-        "password_hash": "pending",
-        "created_at": datetime.utcnow(),
-        "updated_at": datetime.utcnow()
-    }
-
     existing_client = await db.users.find_one({"email": lead["client_email"]})
     if existing_client:
         client_id = str(existing_client["_id"])
     else:
-        client_result = await db.users.insert_one(client_data)
-        client_id = str(client_result.inserted_id)
+        client_result = await UserIdentityService.create_user(
+            db,
+            email=lead["client_email"],
+            full_name=lead["client_name"],
+            password_hash="pending",
+            role="client",
+            registration_source="legal",
+            phone=lead["client_phone"],
+            status="active",
+            is_verified=False,
+        )
+        client_id = client_result["user_id"]
 
     case_data = _create_case_payload(lead, client_id, lead_id)
     case_data["client_name"] = lead.get("client_name")
@@ -202,10 +202,12 @@ async def convert_lead_to_case(
     case_data["client_phone"] = lead.get("client_phone")
     case_data["estado"] = "Activo"
 
-    # FASE 8: Include organizationId if lawyer belongs to firm
+    # FASE 8: Include organization_id if lawyer belongs to firm
     lawyer = await db.users.find_one({"_id": ObjectId(lead["lawyer_id"])})
-    if lawyer and lawyer.get("organizationId"):
-        case_data["organization_id"] = lawyer.get("organizationId")
+    if lawyer:
+        org_id = lawyer.get("organization_id") or lawyer.get("organizationId") or lawyer.get("firm_id")
+        if org_id:
+            case_data["organization_id"] = org_id
 
     case_result = await db.cases.insert_one(case_data)
     case_id = str(case_result.inserted_id)

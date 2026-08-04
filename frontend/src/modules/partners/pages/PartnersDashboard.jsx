@@ -24,13 +24,12 @@ export function PartnersDashboard() {
     KPIS, OPPORTUNITIES, PIPELINE_STAGES, VERTICALS, PARTNERS, COMMISSIONS, OPERATIONS,
   } = data;
 
-  // Manejadores de estado (datos reales de Mongo): Cargando / Error / Estado Cero.
-  const isEmpty = !(PARTNERS && PARTNERS.length);
-  if (loading || error || isEmpty) {
+  // Manejadores de estado (datos reales de Mongo): Cargando / Error.
+  if (loading || error) {
     return (
       <div className="space-y-8">
         <AgentManager />
-        <ConnectionState loading={loading} error={error} empty={isEmpty} title="Socios Comerciales" />
+        <ConnectionState loading={loading} error={error} empty={false} title="Red Mundial de Agentes Comerciales" />
       </div>
     );
   }
@@ -77,7 +76,7 @@ export function PartnersDashboard() {
     <div className="space-y-8">
       <AgentManager />
       <div className="rounded-xl border border-[#f59e0b]/30 bg-[#f59e0b]/[0.06] px-4 py-2.5 text-xs text-[#f59e0b]">
-        Módulo Socios Comerciales · datos de demostración (sin backend conectado).
+        Red Mundial de Agentes Comerciales · Partners y Agentes del ecosistema Punto Cero.
       </div>
 
       {/* KPIs */}
