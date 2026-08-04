@@ -28,7 +28,7 @@ export function ExecutiveDashboard() {
   const ecoSubs = eco.subscriptions || {};
   const ecoNotif = eco.notifications || {};
   const ecoAi = eco.ai || {};
-  const ecoAlerts = eco.alerts || {};
+  const ecoAlerts = useMemo(() => eco.alerts || {}, [eco.alerts]);
   const ecoLeads = eco.leads || {};
 
   const conversion = ecoLeads.total ? ((ecoLeads.converted / ecoLeads.total) * 100).toFixed(1) : 0;
