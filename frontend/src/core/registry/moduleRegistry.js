@@ -55,12 +55,12 @@ export const MODULE_REGISTRY = [
   { key: "ai-copilot",     label: "IA & Automatización",  to: "/admin/ai-command-center",   icon: Brain,       area: "os", group: "inteligencia", requiredFeature: null, flag: null, visibleToRoles: ["admin"] },
 
   // ═══ SISTEMA (Gris) ═══
-  { key: "roles",          label: "Roles",                to: "/admin/roles",            icon: ShieldCheck, area: "os", group: "sistema", requiredFeature: null, flag: "ENABLE_ROLES_API", visibleToRoles: ["admin"] },
-  { key: "permissions",    label: "Permisos",             to: "/admin/permissions",      icon: KeyRound,    area: "os", group: "sistema", requiredFeature: null, flag: "ENABLE_PERMISSIONS_API", visibleToRoles: ["admin"] },
-  { key: "security",       label: "Seguridad",            to: "/admin/security",         icon: ShieldCheck, area: "os", group: "sistema", requiredFeature: null, flag: null, visibleToRoles: ["admin"] },
-  { key: "inventory",      label: "Inventario SaaS",      to: "/admin/inventory",        icon: Boxes,       area: "os", group: "sistema", requiredFeature: null, flag: "ENABLE_INVENTORY_API", visibleToRoles: ["admin"] },
-  { key: "observability",  label: "Observability",        to: "/admin/observability",    icon: Activity,    area: "os", group: "sistema", requiredFeature: null, flag: null, visibleToRoles: ["admin"] },
-  { key: "support-access", label: "Accesos de Soporte",   to: "/admin/support-access",   icon: Lock,        area: "os", group: "sistema", requiredFeature: null, flag: null, visibleToRoles: ["admin"] },
+  { key: "roles",          label: "Roles",                to: "/admin/roles",            icon: ShieldCheck, area: "os", group: "sistema", requiredFeature: null, flag: "ENABLE_ROLES_API", visibleToRoles: ["admin", "admin_general"] },
+  { key: "permissions",    label: "Permisos",             to: "/admin/permissions",      icon: KeyRound,    area: "os", group: "sistema", requiredFeature: null, flag: "ENABLE_PERMISSIONS_API", visibleToRoles: ["admin", "admin_general"] },
+  { key: "security",       label: "Seguridad",            to: "/admin/security",         icon: ShieldCheck, area: "os", group: "sistema", requiredFeature: null, flag: null, visibleToRoles: ["admin", "admin_general"] },
+  { key: "inventory",      label: "Inventario SaaS",      to: "/admin/inventory",        icon: Boxes,       area: "os", group: "sistema", requiredFeature: null, flag: "ENABLE_INVENTORY_API", visibleToRoles: ["admin", "admin_general"] },
+  { key: "observability",  label: "Observability",        to: "/admin/observability",    icon: Activity,    area: "os", group: "sistema", requiredFeature: null, flag: null, visibleToRoles: ["admin", "admin_general"] },
+  { key: "support-access", label: "Accesos de Soporte",   to: "/admin/support-access",   icon: Lock,        area: "os", group: "sistema", requiredFeature: null, flag: null, visibleToRoles: ["admin", "admin_general"] },
 
   // ── Módulos ocultos del menú admin (rutas funcionales, accesibles directamente) ──
   // Pertenecen a dashboards de verticales. No aparecen en el sidebar del Admin Global.

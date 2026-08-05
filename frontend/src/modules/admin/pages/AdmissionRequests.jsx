@@ -19,7 +19,7 @@ export function AdmissionRequests() {
       setLoading(true);
       setError(null);
       
-      const token = localStorage.getItem("access_token");
+      const token = localStorage.getItem("pcl_token");
       if (!token) {
         throw new Error("No autenticado");
       }
@@ -102,7 +102,7 @@ export function AdmissionRequests() {
     try {
       setActionLoading((prev) => ({ ...prev, [request.id]: true }));
 
-      const token = localStorage.getItem("access_token");
+      const token = localStorage.getItem("pcl_token");
       const endpoint = request.type === "user" 
         ? `${API_BASE}/admin/access-audit/${request.id}/approve`
         : `${API_BASE}/firms/${request.id}/approve`;
@@ -141,7 +141,7 @@ export function AdmissionRequests() {
     try {
       setActionLoading((prev) => ({ ...prev, [request.id]: true }));
 
-      const token = localStorage.getItem("access_token");
+      const token = localStorage.getItem("pcl_token");
       const endpoint = request.type === "user"
         ? `${API_BASE}/admin/access-audit/${request.id}/reject`
         : `${API_BASE}/firms/${request.id}/reject`;
