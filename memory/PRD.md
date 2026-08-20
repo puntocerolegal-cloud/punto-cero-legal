@@ -12,6 +12,17 @@ Plataforma LegalTech SaaS premium para abogados en LATAM. Landing page + Dashboa
 ## What's been implemented (2025-12-12)
 
 ### Landing Page (/)
+
+**Reorganización de secciones (2025-07) — orden exacto vigente:**
+1. IDENTIDAD (bloque nuevo): enunciado "espacio profesional... ecosistema Punto Cero System OS" + 5 pills (Herramientas profesionales, Gestión jurídica, IA, Comunidad profesional, Crecimiento) + contador estático "500+ abogados creciendo en Latam". Sin precios.
+2. PLATAFORMA TODO EN UNO (6 módulos, `id=modulos`)
+3. CONFIANZA Y COMPROMISO (3 tarjetas, `id=servicios`)
+4. PLANES (`id=planes`)
+5. ASISTENCIA JURÍDICA (Hero + formulario `#consulta`, sin id de sección)
+6. ABOGADOS (`id=abogados`)
+7. FIRMAS JURÍDICAS (antes "Punto Cero Partner", `id=partner`): título → "El futuro de tu firma comienza aquí.", imagen de bufete de fondo, texto introductorio actualizado; botón `cta-partner` OCULTO con display:none (conservado en el DOM).
+- CTA final "¿Listo para Transformar...?" se mantiene antes del footer.
+
 - Hero con título emocional "¿Cansado de que tus problemas legales no reciban la atención que merecen?"
 - 6 módulos visuales con imágenes reales
 - Sección "Confianza y Compromiso" (Trayectoria, Trabajamos para Ti, Red de Confianza)

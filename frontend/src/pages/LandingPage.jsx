@@ -375,506 +375,101 @@ export const LandingPage = () => {
 
 
 
-      {/* Hero Section */}
+      {/* === IDENTIDAD (Ecosistema Punto Cero System OS) === */}
 
-      <section className="relative pt-32 pb-20 px-6 overflow-hidden">
+      <section id="identidad" className="relative pt-32 pb-16 px-6 overflow-hidden">
 
-        {/* Background Image */}
+        <div className="absolute inset-0 bg-gradient-to-br from-[#3b82f6]/10 via-transparent to-[#f97316]/10" />
 
-        <div 
+        <div className="absolute top-10 right-10 w-80 h-80 bg-[#3b82f6]/20 rounded-full blur-3xl pointer-events-none" />
 
-          className="absolute inset-0 bg-cover bg-center opacity-10"
-
-          style={{ backgroundImage: "url('https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1800&q=80')" }}
-
-        />
-
-        
-
-        {/* Gradient Overlays */}
-
-        <div className="absolute inset-0 bg-gradient-to-br from-[#3b82f6]/20 via-transparent to-[#f97316]/20" />
-
-        <div className="absolute top-0 right-0 w-96 h-96 bg-[#3b82f6]/30 rounded-full blur-3xl" />
-
-        <div className="absolute bottom-0 left-0 w-96 h-96 bg-[#f97316]/30 rounded-full blur-3xl" />
-
-
+        <div className="absolute bottom-0 left-10 w-80 h-80 bg-[#f97316]/20 rounded-full blur-3xl pointer-events-none" />
 
         <div className="container mx-auto relative z-10">
 
-          <div className="grid lg:grid-cols-2 gap-12 items-center">
+          <motion.div
+
+            initial={{ opacity: 0, y: 30 }}
+
+            animate={{ opacity: 1, y: 0 }}
+
+            transition={{ duration: 0.6 }}
+
+            className="max-w-4xl mx-auto text-center"
+
+          >
+
+            <span className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-gradient-to-r from-[#3b82f6]/20 via-[#f97316]/20 to-[#10b981]/20 border border-white/15 backdrop-blur-sm text-white/80 text-xs font-bold uppercase tracking-[0.25em] mb-6">
+
+              <Sparkles className="w-4 h-4 text-[#f97316]" /> Punto Cero System OS
+
+            </span>
+
+            <h2 className="text-3xl md:text-5xl font-bold text-white mb-6 leading-tight">
+
+              El espacio profesional para <span className="bg-gradient-to-r from-[#3b82f6] via-[#f97316] to-[#10b981] bg-clip-text text-transparent">abogados y firmas jurídicas</span>
+
+            </h2>
+
+            <p className="text-lg md:text-xl text-white/70 leading-relaxed mb-10 max-w-3xl mx-auto">
+
+              Punto Cero Legal es el espacio profesional para abogados y firmas jurídicas dentro del ecosistema Punto Cero System OS.
+
+            </p>
+
+            <div className="flex flex-wrap items-center justify-center gap-3 mb-12">
+
+              {[
+
+                { icon: Briefcase, label: 'Herramientas profesionales', color: '#3b82f6' },
+
+                { icon: Scale, label: 'Gestión jurídica', color: '#f97316' },
+
+                { icon: Brain, label: 'IA', color: '#ec4899' },
+
+                { icon: Users, label: 'Comunidad profesional', color: '#8b5cf6' },
+
+                { icon: Sparkles, label: 'Crecimiento', color: '#10b981' },
+
+              ].map((chip) => (
+
+                <div key={chip.label} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full backdrop-blur-xl bg-white/[0.05] border border-white/10 hover:border-white/25 hover:bg-white/[0.08] transition-all duration-300">
+
+                  <chip.icon className="w-4 h-4" style={{ color: chip.color }} />
+
+                  <span className="text-sm font-semibold text-white/85">{chip.label}</span>
+
+                </div>
+
+              ))}
+
+            </div>
 
             <motion.div
 
-              initial={{ opacity: 0, y: 30 }}
+              initial={{ opacity: 0, scale: 0.9 }}
 
-              animate={{ opacity: 1, y: 0 }}
+              whileInView={{ opacity: 1, scale: 1 }}
 
-              transition={{ duration: 0.6 }}
+              viewport={{ once: true }}
+
+              className="inline-flex items-center gap-3 px-8 py-5 rounded-2xl backdrop-blur-xl bg-gradient-to-r from-[#10b981]/15 to-[#3b82f6]/10 border border-[#10b981]/30"
 
             >
 
-              <span className="inline-flex items-center px-4 py-2 rounded-full bg-gradient-to-r from-[#3b82f6]/20 to-[#f97316]/20 border border-[#3b82f6]/30 backdrop-blur-sm text-[#3b82f6] text-xs font-bold uppercase tracking-wider mb-6">
+              <div className="text-4xl md:text-5xl font-black bg-gradient-to-r from-[#10b981] to-[#3b82f6] bg-clip-text text-transparent">500+</div>
 
-                ◆ Asistencia Jurídica
+              <div className="text-left">
 
-              </span>
+                <div className="text-white font-semibold leading-tight">abogados creciendo</div>
 
-              
-
-              <h1 className="text-5xl lg:text-7xl font-bold mb-6 leading-tight">
-
-                <span className="text-white">¿Cansado de que tus problemas legales no reciban</span>
-
-                <br />
-
-                <span className="bg-gradient-to-r from-[#3b82f6] via-[#f97316] to-[#10b981] bg-clip-text text-transparent">
-
-                  la atención que merecen?
-
-                </span>
-
-              </h1>
-
-              
-
-              <p className="text-xl text-white/70 mb-4 leading-relaxed">
-
-                <strong className="text-white">Tenemos la asesoría legal que necesitas, sin complicaciones.</strong>
-
-              </p>
-
-              
-
-              <p className="text-lg text-white/60 mb-8 leading-relaxed">
-
-                Reciba orientación jurídica profesional de abogados certificados en todas las áreas del derecho. Atención rápida, confidencial y personalizada.
-
-              </p>
-
-              
-
-              <div className="flex flex-col sm:flex-row flex-wrap gap-4 mb-12">
-
-                <motion.a
-
-                  href="#consulta"
-
-                  whileHover={{ scale: 1.05 }}
-
-                  whileTap={{ scale: 0.97 }}
-
-                  className="relative inline-flex items-center justify-center px-8 py-4 rounded-2xl bg-gradient-to-r from-[#f97316] to-[#fb923c] text-white font-bold overflow-hidden group shadow-[0_0_30px_rgba(249,115,22,0.5)]"
-
-                  data-testid="cta-cuentanos"
-
-                >
-
-                  {/* glow + pulse */}
-
-                  <span className="absolute -inset-1 rounded-2xl bg-gradient-to-r from-[#f97316] to-[#fb923c] opacity-50 blur-md animate-pulse pointer-events-none" />
-
-                  {/* destello de luz */}
-
-                  <span className="absolute top-0 left-[-60%] h-full w-1/3 bg-white/40 skew-x-[-20deg] blur-md group-hover:left-[140%] transition-all duration-700 ease-out pointer-events-none" />
-
-                  <span className="relative flex items-center">
-
-                    Cuéntanos sobre tu caso
-
-                    <motion.span animate={{ x: [0, 6, 0] }} transition={{ repeat: Infinity, duration: 1.2, ease: 'easeInOut' }} className="ml-2 inline-flex">
-
-                      <ArrowRight className="w-5 h-5" />
-
-                    </motion.span>
-
-                  </span>
-
-                </motion.a>
-
-                <motion.a
-
-                  href="#consulta"
-
-                  whileHover={{ scale: 1.05 }}
-
-                  whileTap={{ scale: 0.97 }}
-
-                  className="relative inline-flex items-center justify-center px-8 py-4 rounded-2xl backdrop-blur-md bg-white/5 border border-[#3b82f6]/40 text-white font-semibold hover:bg-white/10 hover:border-[#3b82f6] transition-all group overflow-hidden"
-
-                  data-testid="cta-publica"
-
-                >
-
-                  <span className="absolute inset-0 rounded-2xl bg-[#3b82f6]/20 blur-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
-
-                  <span className="relative">Publica tu caso para evaluación profesional</span>
-
-                </motion.a>
-
-              </div>
-
-
-
-              {/* Trust Stats */}
-
-              <div className="grid grid-cols-3 gap-6 pt-8 border-t border-white/10">
-
-                <div>
-
-                  <div className="text-4xl font-bold text-[#3b82f6]">+168</div>
-
-                  <div className="text-white/60 text-sm uppercase tracking-wide mt-1">Abogados Aliados</div>
-
-                </div>
-
-                <div>
-
-                  <div className="text-2xl lg:text-3xl font-bold text-[#f97316]">Presencia Digital</div>
-
-                  <div className="text-white/60 text-sm uppercase tracking-wide mt-1">LATAM</div>
-
-                </div>
-
-                <div>
-
-                  <div className="text-4xl font-bold text-[#10b981]">98%</div>
-
-                  <div className="text-white/60 text-sm uppercase tracking-wide mt-1">Casos Exitosos</div>
-
-                </div>
+                <div className="text-white/60 text-sm uppercase tracking-wide">en Latam</div>
 
               </div>
 
             </motion.div>
 
-
-
-            {/* Form Card */}
-
-            <motion.div
-
-              id="consulta"
-
-              initial={{ opacity: 0, scale: 0.95 }}
-
-              animate={{ opacity: 1, scale: 1 }}
-
-              transition={{ duration: 0.6, delay: 0.2 }}
-
-              className="relative scroll-mt-28"
-
-            >
-
-              <div className="backdrop-blur-xl bg-white/5 rounded-3xl p-8 border border-white/20 shadow-2xl">
-
-                <span className="inline-block text-[#f97316] text-xs font-bold uppercase tracking-wider mb-3">
-
-                  CONSULTA PRIORITARIA
-
-                </span>
-
-                <h2 className="text-3xl font-bold text-white mb-2">Cuéntenos su caso</h2>
-
-                <p className="text-white/60 mb-6">Un especialista legal revisará su solicitud y le contactará en breve.</p>
-
-
-
-                <form onSubmit={handleClientSubmit} className="space-y-4" data-testid="client-intake-form">
-
-                  <div>
-
-                    <label className="block text-sm font-semibold text-white/80 mb-2">Nombre completo</label>
-
-                    <Input 
-
-                      type="text" 
-
-                      placeholder="Ingrese su nombre" 
-
-                      value={formData.name}
-
-                      onChange={(e) => setFormData({...formData, name: e.target.value})}
-
-                      className="bg-white/10 border-white/20 text-white placeholder:text-white/40 focus:border-[#3b82f6] focus:ring-[#3b82f6]/20"
-
-                      required
-
-                      data-testid="client-name"
-
-                    />
-
-                  </div>
-
-
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-
-                    <div>
-
-                      <label className="block text-sm font-semibold text-white/80 mb-2">Área legal</label>
-
-                      <select 
-
-                        value={formData.area}
-
-                        onChange={(e) => setFormData({...formData, area: e.target.value})}
-
-                        className="w-full px-4 py-3 rounded-xl bg-[#0a0e1a] border border-white/20 text-white focus:border-[#3b82f6] focus:ring-2 focus:ring-[#3b82f6]/20 outline-none"
-
-                        data-testid="client-area"
-
-                      >
-
-                        <option value="Derecho Laboral" className="bg-[#0a0e1a] text-white">Laboral</option>
-
-                        <option value="Derecho de Familia" className="bg-[#0a0e1a] text-white">Familia</option>
-
-                        <option value="Derecho Penal" className="bg-[#0a0e1a] text-white">Penal</option>
-
-                        <option value="Derecho Civil" className="bg-[#0a0e1a] text-white">Civil</option>
-
-                        <option value="Derecho Comercial" className="bg-[#0a0e1a] text-white">Comercial</option>
-
-                        <option value="Derecho Administrativo" className="bg-[#0a0e1a] text-white">Administrativo</option>
-
-                        <option value="Derecho Tributario" className="bg-[#0a0e1a] text-white">Tributario</option>
-
-                      </select>
-
-                    </div>
-
-                    <div>
-
-                      <label className="block text-sm font-semibold text-white/80 mb-2">Prioridad</label>
-
-                      <select 
-
-                        value={formData.priority}
-
-                        onChange={(e) => setFormData({...formData, priority: e.target.value})}
-
-                        className="w-full px-4 py-3 rounded-xl bg-[#0a0e1a] border border-white/20 text-white focus:border-[#3b82f6] focus:ring-2 focus:ring-[#3b82f6]/20 outline-none"
-
-                        data-testid="client-priority"
-
-                      >
-
-                        <option value="urgente" className="bg-[#0a0e1a] text-white">Urgente</option>
-
-                        <option value="media" className="bg-[#0a0e1a] text-white">Media</option>
-
-                        <option value="baja" className="bg-[#0a0e1a] text-white">Baja</option>
-
-                      </select>
-
-                    </div>
-
-                  </div>
-
-
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-
-                    <div>
-
-                      <label className="block text-sm font-semibold text-white/80 mb-2">País *</label>
-
-                      <select 
-
-                        value={formData.country || ''}
-
-                        onChange={(e) => setFormData({...formData, country: e.target.value})}
-
-                        className="w-full px-4 py-3 rounded-xl bg-[#0a0e1a] border border-white/20 text-white focus:border-[#3b82f6] focus:ring-2 focus:ring-[#3b82f6]/20 outline-none"
-
-                        required
-
-                        data-testid="client-country"
-
-                      >
-
-                        <option value="" className="bg-[#0a0e1a]">— Seleccione —</option>
-
-                        {LATAM_COUNTRIES.map(c => <option key={c} value={c} className="bg-[#0a0e1a] text-white">{c}</option>)}
-
-                      </select>
-
-                    </div>
-
-                    <div>
-
-                      <label className="block text-sm font-semibold text-white/80 mb-2">Ciudad *</label>
-
-                      <Input
-
-                        type="text"
-
-                        placeholder="Escriba su ciudad"
-
-                        value={formData.city}
-
-                        onChange={(e) => setFormData({...formData, city: e.target.value})}
-
-                        className="bg-white/10 border-white/20 text-white placeholder:text-white/40 focus:border-[#3b82f6] focus:ring-[#3b82f6]/20"
-
-                        required
-
-                        data-testid="client-city"
-
-                      />
-
-                    </div>
-
-                    <div>
-
-                      <label className="block text-sm font-semibold text-white/80 mb-2">Correo electrónico</label>
-
-                      <Input
-
-                        type="email"
-
-                        placeholder="email@ejemplo.com"
-
-                        value={formData.email}
-
-                        onChange={(e) => setFormData({...formData, email: e.target.value})}
-
-                        className="bg-white/10 border-white/20 text-white placeholder:text-white/40 focus:border-[#3b82f6] focus:ring-[#3b82f6]/20"
-
-                        data-testid="client-email"
-
-                      />
-
-                    </div>
-
-                    <div>
-
-                      <label className="block text-sm font-semibold text-white/80 mb-2">WhatsApp / Teléfono</label>
-
-                      {(() => {
-                        const pv = validatePhone(formData.country, formData.phone);
-                        return (
-                          <>
-                            <div className="relative">
-                              {pv.prefix && (
-                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-white/60 text-sm font-semibold pointer-events-none">{pv.prefix}</span>
-                              )}
-                              <Input
-                                type="tel"
-                                placeholder={formData.country ? 'Número sin prefijo' : 'Selecciona tu país primero'}
-                                value={formData.phone}
-                                onChange={(e) => setFormData({...formData, phone: e.target.value})}
-                                className={`bg-white/10 text-white placeholder:text-white/40 ${pv.prefix ? 'pl-14' : ''} ${
-                                  pv.valid === false ? 'border-red-500/60 focus:border-red-500 focus:ring-red-500/20'
-                                  : pv.valid === true ? 'border-[#10b981]/60 focus:border-[#10b981] focus:ring-[#10b981]/20'
-                                  : 'border-white/20 focus:border-[#3b82f6] focus:ring-[#3b82f6]/20'}`}
-                                data-testid="client-phone"
-                              />
-                              {pv.valid === true && (
-                                <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#10b981]" />
-                              )}
-                            </div>
-                            {pv.valid === false && (
-                              <p className="text-xs text-red-300 mt-1" data-testid="phone-error">{pv.message}</p>
-                            )}
-                            <p className="text-[11px] text-white/40 mt-1">Te contactaremos por WhatsApp con la actualización de tu caso.</p>
-                          </>
-                        );
-                      })()}
-
-                    </div>
-
-                  </div>
-
-
-
-                  <div>
-
-                    <label className="block text-sm font-semibold text-white/80 mb-2">Describa su situación</label>
-
-                    <Textarea 
-
-                      placeholder="Explique brevemente su caso" 
-
-                      value={formData.message}
-
-                      onChange={(e) => setFormData({...formData, message: e.target.value})}
-
-                      className="bg-white/10 border-white/20 text-white placeholder:text-white/40 focus:border-[#3b82f6] focus:ring-[#3b82f6]/20 min-h-[100px]"
-
-                      required
-
-                      data-testid="client-message"
-
-                    />
-
-                  </div>
-
-
-
-                  {clientStatus.success ? (
-
-                    <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
-
-                      className="rounded-xl bg-emerald-500/10 border border-emerald-500/40 p-4 text-emerald-200 text-sm flex items-start gap-3"
-
-                      role="status"
-
-                      data-testid="client-success"
-
-                    >
-
-                      <CheckCircle2 className="w-5 h-5 flex-shrink-0 mt-0.5" />
-
-                      <div>
-
-                        <div className="font-bold">{clientStatus.message}</div>
-
-                        {clientStatus.ref && <div className="text-xs text-emerald-300/70 mt-1">Referencia: <span className="font-mono">{clientStatus.ref}</span></div>}
-
-                      </div>
-
-                    </motion.div>
-
-                  ) : (
-
-                    <Button 
-
-                      type="submit"
-
-                      disabled={clientStatus.loading}
-
-                      className="w-full bg-gradient-to-r from-[#f97316] to-[#fb923c] hover:shadow-[0_10px_30px_rgba(249,115,22,0.3)] text-white font-bold py-6 transition-all disabled:opacity-60"
-
-                      data-testid="client-submit"
-
-                    >
-
-                      {clientStatus.loading ? (<><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Enviando solicitud...</>) : 'Enviar Caso'}
-
-                    </Button>
-
-                  )}
-
-                  {clientStatus.error && (
-
-                    <div className="text-sm text-red-300 bg-red-500/10 border border-red-500/30 rounded-xl p-3" data-testid="client-error">
-
-                      {clientStatus.error}
-
-                    </div>
-
-                  )}
-
-                </form>
-
-              </div>
-
-            </motion.div>
-
-          </div>
+          </motion.div>
 
         </div>
 
@@ -1580,6 +1175,515 @@ export const LandingPage = () => {
 
       </section>
 
+
+
+      {/* Hero Section */}
+
+      <section className="relative pt-32 pb-20 px-6 overflow-hidden">
+
+        {/* Background Image */}
+
+        <div 
+
+          className="absolute inset-0 bg-cover bg-center opacity-10"
+
+          style={{ backgroundImage: "url('https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1800&q=80')" }}
+
+        />
+
+        
+
+        {/* Gradient Overlays */}
+
+        <div className="absolute inset-0 bg-gradient-to-br from-[#3b82f6]/20 via-transparent to-[#f97316]/20" />
+
+        <div className="absolute top-0 right-0 w-96 h-96 bg-[#3b82f6]/30 rounded-full blur-3xl" />
+
+        <div className="absolute bottom-0 left-0 w-96 h-96 bg-[#f97316]/30 rounded-full blur-3xl" />
+
+
+
+        <div className="container mx-auto relative z-10">
+
+          <div className="grid lg:grid-cols-2 gap-12 items-center">
+
+            <motion.div
+
+              initial={{ opacity: 0, y: 30 }}
+
+              animate={{ opacity: 1, y: 0 }}
+
+              transition={{ duration: 0.6 }}
+
+            >
+
+              <span className="inline-flex items-center px-4 py-2 rounded-full bg-gradient-to-r from-[#3b82f6]/20 to-[#f97316]/20 border border-[#3b82f6]/30 backdrop-blur-sm text-[#3b82f6] text-xs font-bold uppercase tracking-wider mb-6">
+
+                ◆ Asistencia Jurídica
+
+              </span>
+
+              
+
+              <h1 className="text-5xl lg:text-7xl font-bold mb-6 leading-tight">
+
+                <span className="text-white">¿Cansado de que tus problemas legales no reciban</span>
+
+                <br />
+
+                <span className="bg-gradient-to-r from-[#3b82f6] via-[#f97316] to-[#10b981] bg-clip-text text-transparent">
+
+                  la atención que merecen?
+
+                </span>
+
+              </h1>
+
+              
+
+              <p className="text-xl text-white/70 mb-4 leading-relaxed">
+
+                <strong className="text-white">Tenemos la asesoría legal que necesitas, sin complicaciones.</strong>
+
+              </p>
+
+              
+
+              <p className="text-lg text-white/60 mb-8 leading-relaxed">
+
+                Reciba orientación jurídica profesional de abogados certificados en todas las áreas del derecho. Atención rápida, confidencial y personalizada.
+
+              </p>
+
+              
+
+              <div className="flex flex-col sm:flex-row flex-wrap gap-4 mb-12">
+
+                <motion.a
+
+                  href="#consulta"
+
+                  whileHover={{ scale: 1.05 }}
+
+                  whileTap={{ scale: 0.97 }}
+
+                  className="relative inline-flex items-center justify-center px-8 py-4 rounded-2xl bg-gradient-to-r from-[#f97316] to-[#fb923c] text-white font-bold overflow-hidden group shadow-[0_0_30px_rgba(249,115,22,0.5)]"
+
+                  data-testid="cta-cuentanos"
+
+                >
+
+                  {/* glow + pulse */}
+
+                  <span className="absolute -inset-1 rounded-2xl bg-gradient-to-r from-[#f97316] to-[#fb923c] opacity-50 blur-md animate-pulse pointer-events-none" />
+
+                  {/* destello de luz */}
+
+                  <span className="absolute top-0 left-[-60%] h-full w-1/3 bg-white/40 skew-x-[-20deg] blur-md group-hover:left-[140%] transition-all duration-700 ease-out pointer-events-none" />
+
+                  <span className="relative flex items-center">
+
+                    Cuéntanos sobre tu caso
+
+                    <motion.span animate={{ x: [0, 6, 0] }} transition={{ repeat: Infinity, duration: 1.2, ease: 'easeInOut' }} className="ml-2 inline-flex">
+
+                      <ArrowRight className="w-5 h-5" />
+
+                    </motion.span>
+
+                  </span>
+
+                </motion.a>
+
+                <motion.a
+
+                  href="#consulta"
+
+                  whileHover={{ scale: 1.05 }}
+
+                  whileTap={{ scale: 0.97 }}
+
+                  className="relative inline-flex items-center justify-center px-8 py-4 rounded-2xl backdrop-blur-md bg-white/5 border border-[#3b82f6]/40 text-white font-semibold hover:bg-white/10 hover:border-[#3b82f6] transition-all group overflow-hidden"
+
+                  data-testid="cta-publica"
+
+                >
+
+                  <span className="absolute inset-0 rounded-2xl bg-[#3b82f6]/20 blur-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
+
+                  <span className="relative">Publica tu caso para evaluación profesional</span>
+
+                </motion.a>
+
+              </div>
+
+
+
+              {/* Trust Stats */}
+
+              <div className="grid grid-cols-3 gap-6 pt-8 border-t border-white/10">
+
+                <div>
+
+                  <div className="text-4xl font-bold text-[#3b82f6]">+168</div>
+
+                  <div className="text-white/60 text-sm uppercase tracking-wide mt-1">Abogados Aliados</div>
+
+                </div>
+
+                <div>
+
+                  <div className="text-2xl lg:text-3xl font-bold text-[#f97316]">Presencia Digital</div>
+
+                  <div className="text-white/60 text-sm uppercase tracking-wide mt-1">LATAM</div>
+
+                </div>
+
+                <div>
+
+                  <div className="text-4xl font-bold text-[#10b981]">98%</div>
+
+                  <div className="text-white/60 text-sm uppercase tracking-wide mt-1">Casos Exitosos</div>
+
+                </div>
+
+              </div>
+
+            </motion.div>
+
+
+
+            {/* Form Card */}
+
+            <motion.div
+
+              id="consulta"
+
+              initial={{ opacity: 0, scale: 0.95 }}
+
+              animate={{ opacity: 1, scale: 1 }}
+
+              transition={{ duration: 0.6, delay: 0.2 }}
+
+              className="relative scroll-mt-28"
+
+            >
+
+              <div className="backdrop-blur-xl bg-white/5 rounded-3xl p-8 border border-white/20 shadow-2xl">
+
+                <span className="inline-block text-[#f97316] text-xs font-bold uppercase tracking-wider mb-3">
+
+                  CONSULTA PRIORITARIA
+
+                </span>
+
+                <h2 className="text-3xl font-bold text-white mb-2">Cuéntenos su caso</h2>
+
+                <p className="text-white/60 mb-6">Un especialista legal revisará su solicitud y le contactará en breve.</p>
+
+
+
+                <form onSubmit={handleClientSubmit} className="space-y-4" data-testid="client-intake-form">
+
+                  <div>
+
+                    <label className="block text-sm font-semibold text-white/80 mb-2">Nombre completo</label>
+
+                    <Input 
+
+                      type="text" 
+
+                      placeholder="Ingrese su nombre" 
+
+                      value={formData.name}
+
+                      onChange={(e) => setFormData({...formData, name: e.target.value})}
+
+                      className="bg-white/10 border-white/20 text-white placeholder:text-white/40 focus:border-[#3b82f6] focus:ring-[#3b82f6]/20"
+
+                      required
+
+                      data-testid="client-name"
+
+                    />
+
+                  </div>
+
+
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+                    <div>
+
+                      <label className="block text-sm font-semibold text-white/80 mb-2">Área legal</label>
+
+                      <select 
+
+                        value={formData.area}
+
+                        onChange={(e) => setFormData({...formData, area: e.target.value})}
+
+                        className="w-full px-4 py-3 rounded-xl bg-[#0a0e1a] border border-white/20 text-white focus:border-[#3b82f6] focus:ring-2 focus:ring-[#3b82f6]/20 outline-none"
+
+                        data-testid="client-area"
+
+                      >
+
+                        <option value="Derecho Laboral" className="bg-[#0a0e1a] text-white">Laboral</option>
+
+                        <option value="Derecho de Familia" className="bg-[#0a0e1a] text-white">Familia</option>
+
+                        <option value="Derecho Penal" className="bg-[#0a0e1a] text-white">Penal</option>
+
+                        <option value="Derecho Civil" className="bg-[#0a0e1a] text-white">Civil</option>
+
+                        <option value="Derecho Comercial" className="bg-[#0a0e1a] text-white">Comercial</option>
+
+                        <option value="Derecho Administrativo" className="bg-[#0a0e1a] text-white">Administrativo</option>
+
+                        <option value="Derecho Tributario" className="bg-[#0a0e1a] text-white">Tributario</option>
+
+                      </select>
+
+                    </div>
+
+                    <div>
+
+                      <label className="block text-sm font-semibold text-white/80 mb-2">Prioridad</label>
+
+                      <select 
+
+                        value={formData.priority}
+
+                        onChange={(e) => setFormData({...formData, priority: e.target.value})}
+
+                        className="w-full px-4 py-3 rounded-xl bg-[#0a0e1a] border border-white/20 text-white focus:border-[#3b82f6] focus:ring-2 focus:ring-[#3b82f6]/20 outline-none"
+
+                        data-testid="client-priority"
+
+                      >
+
+                        <option value="urgente" className="bg-[#0a0e1a] text-white">Urgente</option>
+
+                        <option value="media" className="bg-[#0a0e1a] text-white">Media</option>
+
+                        <option value="baja" className="bg-[#0a0e1a] text-white">Baja</option>
+
+                      </select>
+
+                    </div>
+
+                  </div>
+
+
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+
+                    <div>
+
+                      <label className="block text-sm font-semibold text-white/80 mb-2">País *</label>
+
+                      <select 
+
+                        value={formData.country || ''}
+
+                        onChange={(e) => setFormData({...formData, country: e.target.value})}
+
+                        className="w-full px-4 py-3 rounded-xl bg-[#0a0e1a] border border-white/20 text-white focus:border-[#3b82f6] focus:ring-2 focus:ring-[#3b82f6]/20 outline-none"
+
+                        required
+
+                        data-testid="client-country"
+
+                      >
+
+                        <option value="" className="bg-[#0a0e1a]">— Seleccione —</option>
+
+                        {LATAM_COUNTRIES.map(c => <option key={c} value={c} className="bg-[#0a0e1a] text-white">{c}</option>)}
+
+                      </select>
+
+                    </div>
+
+                    <div>
+
+                      <label className="block text-sm font-semibold text-white/80 mb-2">Ciudad *</label>
+
+                      <Input
+
+                        type="text"
+
+                        placeholder="Escriba su ciudad"
+
+                        value={formData.city}
+
+                        onChange={(e) => setFormData({...formData, city: e.target.value})}
+
+                        className="bg-white/10 border-white/20 text-white placeholder:text-white/40 focus:border-[#3b82f6] focus:ring-[#3b82f6]/20"
+
+                        required
+
+                        data-testid="client-city"
+
+                      />
+
+                    </div>
+
+                    <div>
+
+                      <label className="block text-sm font-semibold text-white/80 mb-2">Correo electrónico</label>
+
+                      <Input
+
+                        type="email"
+
+                        placeholder="email@ejemplo.com"
+
+                        value={formData.email}
+
+                        onChange={(e) => setFormData({...formData, email: e.target.value})}
+
+                        className="bg-white/10 border-white/20 text-white placeholder:text-white/40 focus:border-[#3b82f6] focus:ring-[#3b82f6]/20"
+
+                        data-testid="client-email"
+
+                      />
+
+                    </div>
+
+                    <div>
+
+                      <label className="block text-sm font-semibold text-white/80 mb-2">WhatsApp / Teléfono</label>
+
+                      {(() => {
+                        const pv = validatePhone(formData.country, formData.phone);
+                        return (
+                          <>
+                            <div className="relative">
+                              {pv.prefix && (
+                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-white/60 text-sm font-semibold pointer-events-none">{pv.prefix}</span>
+                              )}
+                              <Input
+                                type="tel"
+                                placeholder={formData.country ? 'Número sin prefijo' : 'Selecciona tu país primero'}
+                                value={formData.phone}
+                                onChange={(e) => setFormData({...formData, phone: e.target.value})}
+                                className={`bg-white/10 text-white placeholder:text-white/40 ${pv.prefix ? 'pl-14' : ''} ${
+                                  pv.valid === false ? 'border-red-500/60 focus:border-red-500 focus:ring-red-500/20'
+                                  : pv.valid === true ? 'border-[#10b981]/60 focus:border-[#10b981] focus:ring-[#10b981]/20'
+                                  : 'border-white/20 focus:border-[#3b82f6] focus:ring-[#3b82f6]/20'}`}
+                                data-testid="client-phone"
+                              />
+                              {pv.valid === true && (
+                                <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#10b981]" />
+                              )}
+                            </div>
+                            {pv.valid === false && (
+                              <p className="text-xs text-red-300 mt-1" data-testid="phone-error">{pv.message}</p>
+                            )}
+                            <p className="text-[11px] text-white/40 mt-1">Te contactaremos por WhatsApp con la actualización de tu caso.</p>
+                          </>
+                        );
+                      })()}
+
+                    </div>
+
+                  </div>
+
+
+
+                  <div>
+
+                    <label className="block text-sm font-semibold text-white/80 mb-2">Describa su situación</label>
+
+                    <Textarea 
+
+                      placeholder="Explique brevemente su caso" 
+
+                      value={formData.message}
+
+                      onChange={(e) => setFormData({...formData, message: e.target.value})}
+
+                      className="bg-white/10 border-white/20 text-white placeholder:text-white/40 focus:border-[#3b82f6] focus:ring-[#3b82f6]/20 min-h-[100px]"
+
+                      required
+
+                      data-testid="client-message"
+
+                    />
+
+                  </div>
+
+
+
+                  {clientStatus.success ? (
+
+                    <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
+
+                      className="rounded-xl bg-emerald-500/10 border border-emerald-500/40 p-4 text-emerald-200 text-sm flex items-start gap-3"
+
+                      role="status"
+
+                      data-testid="client-success"
+
+                    >
+
+                      <CheckCircle2 className="w-5 h-5 flex-shrink-0 mt-0.5" />
+
+                      <div>
+
+                        <div className="font-bold">{clientStatus.message}</div>
+
+                        {clientStatus.ref && <div className="text-xs text-emerald-300/70 mt-1">Referencia: <span className="font-mono">{clientStatus.ref}</span></div>}
+
+                      </div>
+
+                    </motion.div>
+
+                  ) : (
+
+                    <Button 
+
+                      type="submit"
+
+                      disabled={clientStatus.loading}
+
+                      className="w-full bg-gradient-to-r from-[#f97316] to-[#fb923c] hover:shadow-[0_10px_30px_rgba(249,115,22,0.3)] text-white font-bold py-6 transition-all disabled:opacity-60"
+
+                      data-testid="client-submit"
+
+                    >
+
+                      {clientStatus.loading ? (<><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Enviando solicitud...</>) : 'Enviar Caso'}
+
+                    </Button>
+
+                  )}
+
+                  {clientStatus.error && (
+
+                    <div className="text-sm text-red-300 bg-red-500/10 border border-red-500/30 rounded-xl p-3" data-testid="client-error">
+
+                      {clientStatus.error}
+
+                    </div>
+
+                  )}
+
+                </form>
+
+              </div>
+
+            </motion.div>
+
+          </div>
+
+        </div>
+
+      </section>
+
+
+
       <section id="abogados" className="py-20 px-6 relative overflow-hidden">
 
         <div 
@@ -2014,87 +2118,17 @@ export const LandingPage = () => {
 
 
 
-      {/* CTA Section */}
-
-      <section className="py-20 px-6">
-
-        <div className="container mx-auto">
-
-          <motion.div
-
-            initial={{ opacity: 0, y: 20 }}
-
-            whileInView={{ opacity: 1, y: 0 }}
-
-            viewport={{ once: true }}
-
-            className="backdrop-blur-xl bg-gradient-to-r from-[#3b82f6]/10 via-[#f97316]/10 to-[#10b981]/10 border border-white/20 rounded-3xl p-12 text-center relative overflow-hidden"
-
-          >
-
-            <div className="absolute inset-0 bg-gradient-to-r from-[#3b82f6]/5 via-[#f97316]/5 to-[#10b981]/5"></div>
-
-            <div className="relative z-10">
-
-              <h2 className="text-4xl md:text-5xl font-bold text-white mb-6">
-
-                ¿Listo para Transformar tu Experiencia Legal?
-
-              </h2>
-
-              <p className="text-white/70 text-lg mb-8 max-w-2xl mx-auto">
-
-                Únete a miles de clientes que ya confían en nuestra plataforma
-
-              </p>
-
-              <motion.a
-
-                href="#consulta"
-
-                whileHover={{ scale: 1.05 }}
-
-                whileTap={{ scale: 0.97 }}
-
-                className="relative inline-flex items-center px-8 py-4 rounded-2xl bg-gradient-to-r from-[#f97316] to-[#fb923c] text-white font-semibold text-lg overflow-hidden group shadow-[0_0_30px_rgba(249,115,22,0.45)]"
-
-                data-testid="cta-final"
-
-              >
-
-                <span className="absolute -inset-1 rounded-2xl bg-gradient-to-r from-[#f97316] to-[#fb923c] opacity-50 blur-md animate-pulse pointer-events-none" />
-
-                <span className="relative flex items-center">
-
-                  Cuéntanos sobre tu caso
-
-                  <motion.span animate={{ x: [0, 6, 0] }} transition={{ repeat: Infinity, duration: 1.2, ease: 'easeInOut' }} className="ml-2 inline-flex">
-
-                    <ArrowRight className="w-5 h-5" />
-
-                  </motion.span>
-
-                </span>
-
-              </motion.a>
-
-            </div>
-
-          </motion.div>
-
-        </div>
-
-      </section>
-
-
-
       {/* === PUNTO CERO PARTNER (Solución Empresarial) === */}
 
       <section id="partner" className="relative py-24 px-6 overflow-hidden">
 
         {/* Fondo premium con profundidad */}
 
-        <div className="absolute inset-0 bg-gradient-to-br from-[#0a0e1a] via-[#0f172a] to-[#0a0e1a]" />
+        {/* Imagen alusiva a un bufete jurídico */}
+
+        <div className="absolute inset-0 bg-cover bg-center opacity-[0.13]" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1775144657566-e5b093073baf?crop=entropy&cs=srgb&fm=jpg&q=85&w=1800')" }} aria-hidden="true" />
+
+        <div className="absolute inset-0 bg-gradient-to-br from-[#0a0e1a]/92 via-[#0f172a]/88 to-[#0a0e1a]/92" />
 
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(249,115,22,0.12),transparent_45%),radial-gradient(circle_at_80%_30%,rgba(59,130,246,0.12),transparent_45%),radial-gradient(circle_at_50%_90%,rgba(16,185,129,0.10),transparent_50%)]" />
 
@@ -2126,7 +2160,7 @@ export const LandingPage = () => {
 
             <h2 className="text-5xl lg:text-7xl font-black mb-5 tracking-tight">
 
-              <span className="bg-gradient-to-r from-[#f97316] via-[#fb923c] to-[#3b82f6] bg-clip-text text-transparent">PUNTO CERO PARTNER</span>
+              <span className="bg-gradient-to-r from-[#f97316] via-[#fb923c] to-[#3b82f6] bg-clip-text text-transparent">El futuro de tu firma comienza aquí.</span>
 
             </h2>
 
@@ -2138,11 +2172,7 @@ export const LandingPage = () => {
 
             <div className="space-y-4 text-white/70 leading-relaxed text-left md:text-center max-w-3xl mx-auto">
 
-              <p>Lleva tu organización legal al siguiente nivel con una solución empresarial exclusiva diseñada para firmas que requieren mayor capacidad operativa, independencia tecnológica y personalización avanzada.</p>
-
-              <p>Obtén una instancia privada de Punto Cero completamente configurada para tu organización, con infraestructura independiente, identidad corporativa propia y funcionalidades adaptadas a tus procesos internos.</p>
-
-              <p>Nuestra solución empresarial permite centralizar operaciones, automatizar procesos jurídicos, optimizar la productividad de los equipos y escalar la gestión legal sin limitaciones.</p>
+              <p>Transforma la manera en que gestionas tu práctica legal con una plataforma empresarial diseñada para crecer junto a tu organización.</p>
 
             </div>
 
@@ -2288,6 +2318,8 @@ export const LandingPage = () => {
 
                 whileTap={{ scale: 0.97 }}
 
+                style={{ display: 'none' }}
+
                 className="relative inline-flex items-center px-10 py-5 rounded-2xl bg-gradient-to-r from-[#f97316] via-[#fb923c] to-[#3b82f6] text-white font-bold text-lg overflow-hidden group shadow-[0_0_40px_rgba(249,115,22,0.45)]"
 
                 data-testid="cta-partner"
@@ -2303,6 +2335,80 @@ export const LandingPage = () => {
                   <Crown className="w-5 h-5 mr-2" />
 
                   SOLICITAR CONSULTORÍA EMPRESARIAL
+
+                </span>
+
+              </motion.a>
+
+            </div>
+
+          </motion.div>
+
+        </div>
+
+      </section>
+
+
+
+      {/* CTA Section */}
+
+      <section className="py-20 px-6">
+
+        <div className="container mx-auto">
+
+          <motion.div
+
+            initial={{ opacity: 0, y: 20 }}
+
+            whileInView={{ opacity: 1, y: 0 }}
+
+            viewport={{ once: true }}
+
+            className="backdrop-blur-xl bg-gradient-to-r from-[#3b82f6]/10 via-[#f97316]/10 to-[#10b981]/10 border border-white/20 rounded-3xl p-12 text-center relative overflow-hidden"
+
+          >
+
+            <div className="absolute inset-0 bg-gradient-to-r from-[#3b82f6]/5 via-[#f97316]/5 to-[#10b981]/5"></div>
+
+            <div className="relative z-10">
+
+              <h2 className="text-4xl md:text-5xl font-bold text-white mb-6">
+
+                ¿Listo para Transformar tu Experiencia Legal?
+
+              </h2>
+
+              <p className="text-white/70 text-lg mb-8 max-w-2xl mx-auto">
+
+                Únete a miles de clientes que ya confían en nuestra plataforma
+
+              </p>
+
+              <motion.a
+
+                href="#consulta"
+
+                whileHover={{ scale: 1.05 }}
+
+                whileTap={{ scale: 0.97 }}
+
+                className="relative inline-flex items-center px-8 py-4 rounded-2xl bg-gradient-to-r from-[#f97316] to-[#fb923c] text-white font-semibold text-lg overflow-hidden group shadow-[0_0_30px_rgba(249,115,22,0.45)]"
+
+                data-testid="cta-final"
+
+              >
+
+                <span className="absolute -inset-1 rounded-2xl bg-gradient-to-r from-[#f97316] to-[#fb923c] opacity-50 blur-md animate-pulse pointer-events-none" />
+
+                <span className="relative flex items-center">
+
+                  Cuéntanos sobre tu caso
+
+                  <motion.span animate={{ x: [0, 6, 0] }} transition={{ repeat: Infinity, duration: 1.2, ease: 'easeInOut' }} className="ml-2 inline-flex">
+
+                    <ArrowRight className="w-5 h-5" />
+
+                  </motion.span>
 
                 </span>
 
