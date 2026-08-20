@@ -28,6 +28,8 @@ class UserBase(BaseModel):
     bar_number: Optional[str] = None
     firm_name: Optional[str] = None
     id_document: Optional[str] = None
+    vertical: Optional[str] = None
+    practice_type: Optional[str] = None
     status: Literal["active", "inactive", "suspended", "PENDING_VERIFICATION", "ACTIVE"] = "PENDING_VERIFICATION"
     is_verified: bool = False
 

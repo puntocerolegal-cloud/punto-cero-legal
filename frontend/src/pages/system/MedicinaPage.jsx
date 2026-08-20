@@ -6,6 +6,7 @@ import {
   MessageSquare, Building2, Brain, Globe, ClipboardList, ShieldCheck,
   Sparkles, ArrowRight, CheckCircle, Menu, X, Mail, Instagram, Facebook,
 } from 'lucide-react';
+import VerticalSwitcher from '../../components/VerticalSwitcher';
 
 // =====================================================================
 // Punto Cero Medicina — Página del ecosistema Punto Cero System.
@@ -18,6 +19,7 @@ const NAV_LINKS = [
   { href: '#nosotros', label: 'Nosotros' },
   { href: '#herramientas', label: 'Herramientas' },
   { href: '#beneficios', label: 'Beneficios' },
+  { href: '#planes', label: 'Planes' },
   { href: '#comunidad', label: 'Comunidad' },
 ];
 
@@ -43,6 +45,24 @@ const BENEFITS = [
   { icon: Globe, title: 'Presencia digital', desc: 'Una identidad profesional online que proyecta confianza y atrae nuevos pacientes.', color: '#10b981' },
 ];
 
+const PLANS = [
+  {
+    name: 'Profesional', price: '$19', period: '/mes', highlight: false, plan: 'medico_pro',
+    desc: 'Para médicos independientes.',
+    features: ['Agenda y citas', 'Hasta 300 pacientes', 'Documentos y recetas', 'Comunicación con pacientes'],
+  },
+  {
+    name: 'Clínica', price: '$49', period: '/mes', highlight: true, plan: 'clinica',
+    desc: 'Para clínicas y consultorios en crecimiento.',
+    features: ['Todo lo del plan Profesional', 'Pacientes ilimitados', 'Hasta 10 profesionales', 'Gestión de clínica y equipo', 'Reportes y estadísticas'],
+  },
+  {
+    name: 'Grupo médico', price: 'A medida', period: '', highlight: false, plan: 'grupo',
+    desc: 'Para hospitales y redes médicas.',
+    features: ['Todo lo del plan Clínica', 'Profesionales ilimitados', 'Infraestructura dedicada', 'Soporte prioritario e integraciones'],
+  },
+];
+
 function MedicinaHeader() {
   const [open, setOpen] = useState(false);
   return (
@@ -61,14 +81,18 @@ function MedicinaHeader() {
           {NAV_LINKS.map((l) => (
             <a key={l.href} href={l.href} className="text-white/70 hover:text-white text-sm font-medium transition-colors">{l.label}</a>
           ))}
-          <Link to="/register" className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#14b8a6] to-[#06b6d4] text-white text-sm font-bold hover:shadow-[0_0_25px_rgba(20,184,166,0.5)] transition-all">
+          <VerticalSwitcher current="medicina" accent="#14b8a6" />
+          <Link to="/register?vertical=medicina" className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#14b8a6] to-[#06b6d4] text-white text-sm font-bold hover:shadow-[0_0_25px_rgba(20,184,166,0.5)] transition-all">
             Crear mi espacio
           </Link>
         </nav>
 
-        <button className="lg:hidden text-white" onClick={() => setOpen((v) => !v)} aria-label="Menú">
-          {open ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-        </button>
+        <div className="flex items-center gap-2 lg:hidden">
+          <VerticalSwitcher current="medicina" accent="#14b8a6" />
+          <button className="text-white" onClick={() => setOpen((v) => !v)} aria-label="Menú">
+            {open ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+          </button>
+        </div>
       </div>
 
       {open && (
@@ -76,7 +100,7 @@ function MedicinaHeader() {
           {NAV_LINKS.map((l) => (
             <a key={l.href} href={l.href} onClick={() => setOpen(false)} className="block text-white/80 hover:text-white py-1">{l.label}</a>
           ))}
-          <Link to="/register" className="block text-center px-5 py-3 rounded-xl bg-gradient-to-r from-[#14b8a6] to-[#06b6d4] text-white font-bold">
+          <Link to="/register?vertical=medicina" className="block text-center px-5 py-3 rounded-xl bg-gradient-to-r from-[#14b8a6] to-[#06b6d4] text-white font-bold">
             Crear mi espacio profesional
           </Link>
         </div>
@@ -119,6 +143,8 @@ export default function MedicinaPage() {
       {/* ===== HERO ===== */}
       <section className="relative pt-32 pb-20 px-6 overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-[#0b1220] via-[#0f172a] to-[#0b1220]" />
+        <div className="absolute inset-0 bg-cover bg-center opacity-[0.16]" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1622253692010-333f2da6031d?crop=entropy&cs=srgb&fm=jpg&q=85&w=1800')" }} aria-hidden="true" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#0f172a]/80 via-[#0f172a]/72 to-[#0f172a]" />
         <motion.div aria-hidden="true" animate={{ y: [0, -25, 0], opacity: [0.4, 0.7, 0.4] }} transition={{ repeat: Infinity, duration: 8, ease: 'easeInOut' }} className="absolute top-10 right-10 w-96 h-96 bg-[#14b8a6]/20 rounded-full blur-3xl pointer-events-none" />
         <motion.div aria-hidden="true" animate={{ y: [0, 25, 0], opacity: [0.4, 0.7, 0.4] }} transition={{ repeat: Infinity, duration: 10, ease: 'easeInOut' }} className="absolute bottom-0 left-10 w-96 h-96 bg-[#3b82f6]/15 rounded-full blur-3xl pointer-events-none" />
 
@@ -135,7 +161,7 @@ export default function MedicinaPage() {
             </p>
             <div className="flex flex-wrap items-center gap-4">
               <Link
-                to="/register"
+                to="/register?vertical=medicina"
                 data-testid="cta-hero-medicina"
                 className="relative inline-flex items-center px-8 py-4 rounded-2xl bg-gradient-to-r from-[#14b8a6] to-[#06b6d4] text-white font-bold text-lg overflow-hidden group shadow-[0_0_40px_rgba(20,184,166,0.45)]"
               >
@@ -219,6 +245,7 @@ export default function MedicinaPage() {
       {/* ===== HERRAMIENTAS ===== */}
       <section id="herramientas" className="relative py-20 px-6">
         <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#0b1220]/60 to-transparent" />
+        <div className="absolute inset-0 bg-cover bg-center opacity-[0.07]" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?crop=entropy&cs=srgb&fm=jpg&q=85&w=1800')" }} aria-hidden="true" />
         <div className="container mx-auto relative z-10">
           <SectionTitle
             eyebrow="Herramientas"
@@ -284,9 +311,60 @@ export default function MedicinaPage() {
         </div>
       </section>
 
+      {/* ===== PLANES MÉDICOS ===== */}
+      <section id="planes" className="relative py-20 px-6">
+        <div className="container mx-auto">
+          <SectionTitle
+            eyebrow="Planes"
+            lead="Planes para médicos"
+            accent="y clínicas."
+            subtitle="Elige el plan que se adapta a tu práctica. Comienza hoy y escala cuando lo necesites."
+          />
+          <div className="grid md:grid-cols-3 gap-6 max-w-5xl mx-auto items-stretch">
+            {PLANS.map((p, i) => (
+              <motion.div
+                key={p.name}
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.5, delay: i * 0.08 }}
+                className={`relative rounded-3xl border p-8 flex flex-col ${p.highlight ? 'border-[#14b8a6]/50 bg-gradient-to-b from-[#14b8a6]/12 to-white/[0.03] shadow-[0_0_50px_-15px_rgba(20,184,166,0.6)]' : 'border-white/10 bg-white/[0.04]'} backdrop-blur-xl`}
+              >
+                {p.highlight && (
+                  <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-gradient-to-r from-[#14b8a6] to-[#06b6d4] text-white text-xs font-bold uppercase tracking-wider">Más popular</span>
+                )}
+                <h3 className="text-xl font-bold text-white mb-1">{p.name}</h3>
+                <p className="text-white/55 text-sm mb-5">{p.desc}</p>
+                <div className="flex items-end gap-1 mb-6">
+                  <span className="text-4xl font-black bg-gradient-to-r from-[#14b8a6] to-[#06b6d4] bg-clip-text text-transparent leading-none">{p.price}</span>
+                  {p.period && <span className="text-white/50 text-sm mb-1">{p.period}</span>}
+                </div>
+                <ul className="space-y-3 mb-8 flex-1">
+                  {p.features.map((f) => (
+                    <li key={f} className="flex items-start gap-2.5 text-white/75 text-sm">
+                      <CheckCircle className="w-4 h-4 text-[#10b981] mt-0.5 flex-shrink-0" />
+                      <span>{f}</span>
+                    </li>
+                  ))}
+                </ul>
+                <Link
+                  to={`/register?vertical=medicina&plan=${p.plan}`}
+                  className={`w-full text-center px-6 py-3.5 rounded-2xl font-bold transition-all ${p.highlight ? 'bg-gradient-to-r from-[#14b8a6] to-[#06b6d4] text-white hover:shadow-[0_0_30px_rgba(20,184,166,0.5)]' : 'border border-white/20 text-white hover:bg-white/5'}`}
+                >
+                  Crear mi espacio
+                </Link>
+              </motion.div>
+            ))}
+          </div>
+          <p className="text-center text-white/40 text-xs mt-6">Precios de referencia · Puedes cambiar o cancelar tu plan cuando quieras.</p>
+        </div>
+      </section>
+
       {/* ===== COMUNIDAD ===== */}
       <section id="comunidad" className="relative py-24 px-6 overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-[#0a0e1a] via-[#0f172a] to-[#0a0e1a]" />
+        <div className="absolute inset-0 bg-cover bg-center opacity-[0.12]" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1631217868264-e5b90bb7e133?crop=entropy&cs=srgb&fm=jpg&q=85&w=1800')" }} aria-hidden="true" />
+        <div className="absolute inset-0 bg-[#0f172a]/70" />
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[60%] h-64 bg-[#14b8a6]/10 blur-3xl pointer-events-none" />
         <div className="container mx-auto relative z-10">
           <motion.div
@@ -326,7 +404,7 @@ export default function MedicinaPage() {
               Crea tu cuenta y empieza a organizar tu práctica en minutos.
             </p>
             <Link
-              to="/register"
+              to="/register?vertical=medicina"
               data-testid="cta-final-medicina"
               className="relative inline-flex items-center px-10 py-5 rounded-2xl bg-gradient-to-r from-[#14b8a6] to-[#06b6d4] text-white font-bold text-lg overflow-hidden group shadow-[0_0_40px_rgba(20,184,166,0.5)]"
             >

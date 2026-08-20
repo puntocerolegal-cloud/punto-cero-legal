@@ -101,3 +101,40 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+
+user_problem_statement: "Agregar vertical Medicina (/system/medicina) al ecosistema Punto Cero System y adaptar el registro para capturar especialidad y tipo de práctica cuando el usuario llega desde Medicina."
+
+backend:
+  - task: "Registro con campos de vertical (vertical, practice_type)"
+    implemented: true
+    working: true
+    file: "backend/models/user.py, backend/routes/auth.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        -working: "NA"
+        -agent: "main"
+        -comment: "Se agregaron 2 campos Optional (vertical, practice_type) a UserBase. El endpoint POST /api/auth/register usa model_dump, por lo que deberían persistir automáticamente. Verificar: (1) registro legal existente sigue funcionando (sin vertical/practice_type), (2) registro medicina persiste vertical='medicina' y practice_type, (3) no se rompe login. Rol permanece 'lawyer' (no existe rol doctor)."
+        -working: true
+        -agent: "testing"
+        -comment: "✅ TESTED & VERIFIED: All registration flows working correctly. (1) Legal registration: POST /api/auth/register with vertical='legal', practice_type='' returns 201 with access_token. (2) Medicina registration: POST /api/auth/register with vertical='medicina', practice_type='Clínica' returns 201 with access_token. (3) Duplicate email correctly returns 400 with message 'Este correo ya está registrado'. (4) Both users can login successfully. (5) DATABASE CONFIRMED: vertical and practice_type fields ARE persisted correctly in MongoDB (verified via direct DB query). MINOR NOTE: The fields vertical and practice_type are NOT exposed in /api/auth/me or /api/auth/login responses (only basic user fields returned), but this doesn't affect core registration functionality - fields are stored and can be accessed if endpoints are updated to include them."
+
+metadata:
+  created_by: "main_agent"
+  version: "1.0"
+  test_sequence: 1
+  run_ui: false
+
+test_plan:
+  current_focus:
+    - "Registro con campos de vertical (vertical, practice_type)"
+  stuck_tasks: []
+  test_all: false
+  test_priority: "high_first"
+
+agent_communication:
+    -agent: "main"
+    -message: "Probar SOLO el endpoint POST /api/auth/register. Crear un usuario legal (sin params extra, role lawyer) y un usuario medicina (con vertical='medicina', practice_type='Clínica', specialty='Cardiología', role 'lawyer'). Verificar 201 en ambos, que el correo duplicado da 400, y (si es posible consultando /api/auth/me o admin) que vertical/practice_type se guardan. Usar emails únicos aleatorios."
+    -agent: "testing"
+    -message: "✅ TESTING COMPLETE - All tests passed (5/5 - 100% success rate). Registration endpoint working correctly for both legal and medicina verticals. Fields are persisted in database. MINOR ISSUE: vertical and practice_type fields not exposed in /api/auth/me or /api/auth/login responses - if frontend needs these fields after login, the endpoints should be updated to include them in the response. Core functionality is working as expected."

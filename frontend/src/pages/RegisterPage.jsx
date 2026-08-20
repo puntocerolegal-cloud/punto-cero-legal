@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Scale, ArrowRight, AlertCircle, Gift, Tag } from 'lucide-react';
+import { Scale, ArrowRight, AlertCircle, Gift, Tag, HeartPulse } from 'lucide-react';
 import axios from 'axios';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
@@ -17,13 +17,25 @@ export const RegisterPage = () => {
   const cycleFromUrl = searchParams.get('cycle');
   const refFromUrl = searchParams.get('ref');
 
+  // Adaptación por vertical del ecosistema Punto Cero System (medicina vs legal).
+  const isMedicina = searchParams.get('vertical') === 'medicina';
+  const MED_SPECIALTIES = ['Medicina General', 'Pediatría', 'Cardiología', 'Dermatología', 'Ginecología', 'Traumatología', 'Psiquiatría', 'Odontología', 'Oftalmología', 'Nutrición', 'Otra'];
+  const LEGAL_SPECIALTIES = ['Derecho Civil', 'Derecho Penal', 'Derecho Laboral', 'Derecho Comercial', 'Derecho de Familia', 'Derecho Migratorio', 'Derecho Tributario', 'Derecho Corporativo', 'Propiedad Intelectual'];
+  const PRACTICE_TYPES = ['Consultorio independiente', 'Clínica', 'Hospital', 'Centro médico', 'Teleconsulta'];
+  const theme = isMedicina
+    ? { name: 'Punto Cero Medicina', grad: 'from-[#14b8a6] to-[#06b6d4]', accent: '#14b8a6', title: 'Crea tu espacio profesional médico', subtitle: 'Organiza tu práctica clínica desde el primer día' }
+    : { name: 'Punto Cero Legal', grad: 'from-[#f97316] to-[#fb923c]', accent: '#f97316', title: 'Únete a la red más grande de LATAM', subtitle: 'Comienza tu prueba gratuita de 7 días' };
+
   const [referralValid, setReferralValid] = useState(null);
   const [referrerName, setReferrerName] = useState('');
   const [formData, setFormData] = useState({
     email: '', password: '', full_name: '', phone: '',
-    country: 'Colombia', specialty: 'Derecho Civil', 
+    country: 'Colombia',
+    specialty: isMedicina ? 'Medicina General' : 'Derecho Civil',
     bar_number: '', id_document: '', firm_name: '',
-    role: 'lawyer'
+    role: 'lawyer',
+    vertical: isMedicina ? 'medicina' : 'legal',
+    practice_type: isMedicina ? 'Consultorio independiente' : '',
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -70,14 +82,14 @@ export const RegisterPage = () => {
       <div className="absolute bottom-0 left-0 w-96 h-96 bg-[#10b981]/30 rounded-full blur-3xl" />
 
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-2xl relative z-10">
-        <Link to="/" className="flex items-center justify-center gap-2 mb-8">
-          <Scale className="w-10 h-10 text-[#f97316]" />
-          <span className="text-3xl font-bold text-white">Punto Cero Legal</span>
+        <Link to={isMedicina ? '/system/medicina' : '/'} className="flex items-center justify-center gap-2 mb-8">
+          {isMedicina ? <HeartPulse className="w-10 h-10 text-[#14b8a6]" /> : <Scale className="w-10 h-10 text-[#f97316]" />}
+          <span className="text-3xl font-bold text-white">{theme.name}</span>
         </Link>
 
         <div className="backdrop-blur-xl bg-white/5 rounded-3xl p-8 border border-white/20 shadow-2xl">
-          <h1 className="text-3xl font-bold text-white mb-2">Únete a la red más grande de LATAM</h1>
-          <p className="text-white/60 mb-6">Comienza tu prueba gratuita de 7 días</p>
+          <h1 className="text-3xl font-bold text-white mb-2">{theme.title}</h1>
+          <p className="text-white/60 mb-6">{theme.subtitle}</p>
 
           {planFromUrl && (
             <div className="mb-4 p-3 rounded-xl bg-[#f97316]/10 border border-[#f97316]/30 flex items-center gap-2 text-[#f97316]">
@@ -108,7 +120,7 @@ export const RegisterPage = () => {
               </div>
               <div>
                 <label className="block text-sm font-semibold text-white/80 mb-2">Correo</label>
-                <Input type="email" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} className="bg-white/10 border-white/20 text-white" placeholder="abogado@ejemplo.com" required data-testid="register-email" />
+                <Input type="email" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} className="bg-white/10 border-white/20 text-white" placeholder={isMedicina ? 'medico@ejemplo.com' : 'abogado@ejemplo.com'} required data-testid="register-email" />
               </div>
               <div>
                 <label className="block text-sm font-semibold text-white/80 mb-2">Teléfono</label>
@@ -123,16 +135,22 @@ export const RegisterPage = () => {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-semibold text-white/80 mb-2">Especialidad</label>
+                <label className="block text-sm font-semibold text-white/80 mb-2">{isMedicina ? 'Especialidad médica' : 'Especialidad'}</label>
                 <select value={formData.specialty} onChange={(e) => setFormData({ ...formData, specialty: e.target.value })} className="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white" data-testid="register-specialty">
-                  <option>Derecho Civil</option><option>Derecho Penal</option><option>Derecho Laboral</option>
-                  <option>Derecho Comercial</option><option>Derecho de Familia</option><option>Derecho Migratorio</option>
-                  <option>Derecho Tributario</option><option>Derecho Corporativo</option><option>Propiedad Intelectual</option>
+                  {(isMedicina ? MED_SPECIALTIES : LEGAL_SPECIALTIES).map((s) => (<option key={s}>{s}</option>))}
                 </select>
               </div>
+              {isMedicina && (
+                <div>
+                  <label className="block text-sm font-semibold text-white/80 mb-2">Tipo de práctica</label>
+                  <select value={formData.practice_type} onChange={(e) => setFormData({ ...formData, practice_type: e.target.value })} className="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white" data-testid="register-practice-type">
+                    {PRACTICE_TYPES.map((p) => (<option key={p}>{p}</option>))}
+                  </select>
+                </div>
+              )}
               <div>
-                <label className="block text-sm font-semibold text-white/80 mb-2">Tarjeta Profesional *</label>
-                <Input type="text" value={formData.bar_number} onChange={(e) => setFormData({ ...formData, bar_number: e.target.value })} className="bg-white/10 border-white/20 text-white" placeholder="TP-123456" required data-testid="register-bar" />
+                <label className="block text-sm font-semibold text-white/80 mb-2">{isMedicina ? 'Registro / Matrícula médica *' : 'Tarjeta Profesional *'}</label>
+                <Input type="text" value={formData.bar_number} onChange={(e) => setFormData({ ...formData, bar_number: e.target.value })} className="bg-white/10 border-white/20 text-white" placeholder={isMedicina ? 'RM-123456' : 'TP-123456'} required data-testid="register-bar" />
               </div>
               <div>
                 <label className="block text-sm font-semibold text-white/80 mb-2">Cédula / Documento *</label>
@@ -140,8 +158,8 @@ export const RegisterPage = () => {
               </div>
             </div>
             <div>
-              <label className="block text-sm font-semibold text-white/80 mb-2">Nombre del Bufete / Firma *</label>
-              <Input type="text" value={formData.firm_name} onChange={(e) => setFormData({ ...formData, firm_name: e.target.value })} className="bg-white/10 border-white/20 text-white" placeholder="Despacho Pérez & Asociados" required data-testid="register-firm-name" />
+              <label className="block text-sm font-semibold text-white/80 mb-2">{isMedicina ? 'Clínica / Consultorio *' : 'Nombre del Bufete / Firma *'}</label>
+              <Input type="text" value={formData.firm_name} onChange={(e) => setFormData({ ...formData, firm_name: e.target.value })} className="bg-white/10 border-white/20 text-white" placeholder={isMedicina ? 'Clínica Santa María' : 'Despacho Pérez & Asociados'} required data-testid="register-firm-name" />
             </div>
             <div>
               <label className="block text-sm font-semibold text-white/80 mb-2">Contraseña</label>
@@ -159,7 +177,7 @@ export const RegisterPage = () => {
               </span>
             </label>
 
-            <Button type="submit" disabled={loading || !acceptedLegal} className="w-full bg-gradient-to-r from-[#f97316] to-[#fb923c] hover:shadow-[0_10px_30px_rgba(249,115,22,0.3)] text-white font-bold py-6 disabled:opacity-50 disabled:cursor-not-allowed" data-testid="register-submit">
+            <Button type="submit" disabled={loading || !acceptedLegal} className={`w-full bg-gradient-to-r ${theme.grad} hover:shadow-[0_10px_30px_rgba(0,0,0,0.35)] text-white font-bold py-6 disabled:opacity-50 disabled:cursor-not-allowed`} data-testid="register-submit">
               {loading ? 'Creando cuenta...' : 'Crear Cuenta · Solicitar Verificación'}
               {!loading && <ArrowRight className="ml-2 w-5 h-5" />}
             </Button>

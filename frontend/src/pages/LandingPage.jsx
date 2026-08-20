@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 
 import { motion, AnimatePresence } from 'framer-motion';
+import VerticalSwitcher from '../components/VerticalSwitcher';
 
 import axios from 'axios';
 
@@ -397,6 +398,8 @@ export const LandingPage = () => {
 
               <a href="#partner" className="text-[#f97316] font-semibold hover:text-[#fb923c] transition-colors">Socios</a>
 
+              <VerticalSwitcher current="legal" accent="#f97316" />
+
               <Button onClick={handleAccess} variant="outline" className="border-[#f97316] text-[#f97316] hover:bg-[#f97316] hover:text-white transition-all" data-testid="navbar-access-btn">
 
                 {getAccessLabel()}
@@ -409,11 +412,17 @@ export const LandingPage = () => {
 
             {/* Mobile Menu Button */}
 
-            <button onClick={() => setMenuOpen(!menuOpen)} className="lg:hidden text-white">
+            <div className="flex items-center gap-2 lg:hidden">
 
-              {menuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+              <VerticalSwitcher current="legal" accent="#f97316" />
 
-            </button>
+              <button onClick={() => setMenuOpen(!menuOpen)} className="text-white">
+
+                {menuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+
+              </button>
+
+            </div>
 
           </nav>
 
