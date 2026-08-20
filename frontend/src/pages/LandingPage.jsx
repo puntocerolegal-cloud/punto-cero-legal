@@ -368,9 +368,11 @@ export const LandingPage = () => {
 
             >
 
-              <img src="/logo-pd-system.png" alt="Punto Cero Legal" className="w-11 h-11 object-contain rounded-lg" />
+              <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#f97316] to-[#3b82f6] flex items-center justify-center shadow-[0_0_25px_rgba(249,115,22,0.5)]">
+                <Scale className="w-6 h-6 text-white" />
+              </div>
 
-              <span className="text-2xl font-bold text-white">Punto Cero Legal</span>
+              <span className="text-2xl font-bold text-white">Punto Cero <span className="bg-gradient-to-r from-[#f97316] to-[#3b82f6] bg-clip-text text-transparent">Legal</span></span>
 
             </motion.div>
 
@@ -388,15 +390,17 @@ export const LandingPage = () => {
 
             >
 
-              <a href="#servicios" className="text-white/80 hover:text-[#3b82f6] transition-colors">Servicios</a>
+              <a href="#servicios" className="text-white/80 hover:text-[#3b82f6] transition-colors">Nosotros</a>
 
-              <a href="#modulos" className="text-white/80 hover:text-[#3b82f6] transition-colors">Módulos</a>
+              <a href="#modulos" className="text-white/80 hover:text-[#3b82f6] transition-colors">Herramientas</a>
 
               <a href="#planes" className="text-white/80 hover:text-[#3b82f6] transition-colors">Planes</a>
 
-              <a href="#abogados" className="text-white/80 hover:text-[#3b82f6] transition-colors">Abogados Aliados</a>
+              <a href="#consulta" className="text-white/80 hover:text-[#3b82f6] transition-colors">Consultas</a>
 
-              <a href="#partner" className="text-[#f97316] font-semibold hover:text-[#fb923c] transition-colors">Socios</a>
+              <a href="#abogados" className="text-white/80 hover:text-[#3b82f6] transition-colors">Abogados</a>
+
+              <a href="#partner" className="text-[#f97316] font-semibold hover:text-[#fb923c] transition-colors">Firmas</a>
 
               <VerticalSwitcher current="legal" accent="#f97316" />
 
@@ -442,15 +446,17 @@ export const LandingPage = () => {
 
             >
 
-              <a href="#servicios" className="block text-white/80 hover:text-[#3b82f6] transition-colors">Servicios</a>
+              <a href="#servicios" className="block text-white/80 hover:text-[#3b82f6] transition-colors">Nosotros</a>
 
-              <a href="#modulos" className="block text-white/80 hover:text-[#3b82f6] transition-colors">Módulos</a>
+              <a href="#modulos" className="block text-white/80 hover:text-[#3b82f6] transition-colors">Herramientas</a>
 
               <a href="#planes" className="block text-white/80 hover:text-[#3b82f6] transition-colors">Planes</a>
 
-              <a href="#abogados" className="block text-white/80 hover:text-[#3b82f6] transition-colors">Abogados Aliados</a>
+              <a href="#consulta" className="block text-white/80 hover:text-[#3b82f6] transition-colors">Consultas</a>
 
-              <a href="#partner" className="block text-[#f97316] font-semibold hover:text-[#fb923c] transition-colors">Socios</a>
+              <a href="#abogados" className="block text-white/80 hover:text-[#3b82f6] transition-colors">Abogados</a>
+
+              <a href="#partner" className="block text-[#f97316] font-semibold hover:text-[#fb923c] transition-colors">Firmas</a>
 
             </motion.div>
 
