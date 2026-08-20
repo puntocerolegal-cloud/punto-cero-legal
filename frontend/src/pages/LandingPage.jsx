@@ -377,13 +377,19 @@ export const LandingPage = () => {
 
       {/* === IDENTIDAD (Ecosistema Punto Cero System OS) === */}
 
-      <section id="identidad" className="relative pt-32 pb-16 px-6 overflow-hidden">
+      <section id="identidad" className="relative pt-32 pb-20 px-6 overflow-hidden">
 
-        <div className="absolute inset-0 bg-gradient-to-br from-[#3b82f6]/10 via-transparent to-[#f97316]/10" />
+        {/* Imagen legal/jurídica de fondo */}
 
-        <div className="absolute top-10 right-10 w-80 h-80 bg-[#3b82f6]/20 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute inset-0 bg-cover bg-center opacity-[0.18]" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1676694047732-768cea5b66eb?crop=entropy&cs=srgb&fm=jpg&q=85&w=1800')" }} aria-hidden="true" />
 
-        <div className="absolute bottom-0 left-10 w-80 h-80 bg-[#f97316]/20 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#0f172a]/85 via-[#0f172a]/80 to-[#0f172a]" />
+
+        <div className="absolute inset-0 bg-gradient-to-br from-[#3b82f6]/15 via-transparent to-[#f97316]/15" />
+
+        <motion.div aria-hidden="true" animate={{ y: [0, -25, 0], opacity: [0.5, 0.85, 0.5] }} transition={{ repeat: Infinity, duration: 7, ease: 'easeInOut' }} className="absolute top-10 right-10 w-96 h-96 bg-[#3b82f6]/25 rounded-full blur-3xl pointer-events-none" />
+
+        <motion.div aria-hidden="true" animate={{ y: [0, 25, 0], opacity: [0.5, 0.85, 0.5] }} transition={{ repeat: Infinity, duration: 9, ease: 'easeInOut' }} className="absolute bottom-0 left-10 w-96 h-96 bg-[#f97316]/25 rounded-full blur-3xl pointer-events-none" />
 
         <div className="container mx-auto relative z-10">
 
@@ -405,69 +411,119 @@ export const LandingPage = () => {
 
             </span>
 
-            <h2 className="text-3xl md:text-5xl font-bold text-white mb-6 leading-tight">
+            <h2 className="text-4xl md:text-6xl lg:text-7xl font-extrabold text-white mb-6 leading-[1.08] tracking-tight">
 
               El espacio profesional para <span className="bg-gradient-to-r from-[#3b82f6] via-[#f97316] to-[#10b981] bg-clip-text text-transparent">abogados y firmas jurídicas</span>
 
             </h2>
 
-            <p className="text-lg md:text-xl text-white/70 leading-relaxed mb-10 max-w-3xl mx-auto">
+            <p className="text-lg md:text-2xl text-white/75 leading-relaxed mb-10 max-w-3xl mx-auto font-light">
 
               Punto Cero Legal es el espacio profesional para abogados y firmas jurídicas dentro del ecosistema Punto Cero System OS.
 
             </p>
 
-            <div className="flex flex-wrap items-center justify-center gap-3 mb-12">
+            {/* Etiquetas animadas — slider/carrusel continuo */}
 
-              {[
+            <div className="relative overflow-hidden mb-14 py-2 max-w-3xl mx-auto [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]">
 
-                { icon: Briefcase, label: 'Herramientas profesionales', color: '#3b82f6' },
+              <motion.div
 
-                { icon: Scale, label: 'Gestión jurídica', color: '#f97316' },
+                className="flex gap-3 w-max"
 
-                { icon: Brain, label: 'IA', color: '#ec4899' },
+                animate={{ x: ['0%', '-50%'] }}
 
-                { icon: Users, label: 'Comunidad profesional', color: '#8b5cf6' },
+                transition={{ repeat: Infinity, ease: 'linear', duration: 18 }}
 
-                { icon: Sparkles, label: 'Crecimiento', color: '#10b981' },
+              >
 
-              ].map((chip) => (
+                {[0, 1].flatMap((dup) => [
 
-                <div key={chip.label} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full backdrop-blur-xl bg-white/[0.05] border border-white/10 hover:border-white/25 hover:bg-white/[0.08] transition-all duration-300">
+                  { icon: Briefcase, label: 'Herramientas profesionales', color: '#3b82f6' },
 
-                  <chip.icon className="w-4 h-4" style={{ color: chip.color }} />
+                  { icon: Scale, label: 'Gestión jurídica', color: '#f97316' },
 
-                  <span className="text-sm font-semibold text-white/85">{chip.label}</span>
+                  { icon: Brain, label: 'IA', color: '#ec4899' },
 
-                </div>
+                  { icon: Users, label: 'Comunidad profesional', color: '#8b5cf6' },
 
-              ))}
+                  { icon: Sparkles, label: 'Crecimiento', color: '#10b981' },
+
+                ].map((chip, ci) => (
+
+                  <div key={`chip-${dup}-${ci}`} className="inline-flex items-center gap-2 px-5 py-3 rounded-full backdrop-blur-xl bg-white/[0.06] border border-white/[0.12] whitespace-nowrap shadow-lg">
+
+                    <chip.icon className="w-5 h-5" style={{ color: chip.color }} />
+
+                    <span className="text-base font-semibold text-white/90">{chip.label}</span>
+
+                  </div>
+
+                )))}
+
+              </motion.div>
 
             </div>
 
-            <motion.div
+            <div className="flex flex-col items-center gap-8">
 
-              initial={{ opacity: 0, scale: 0.9 }}
+              <motion.div
 
-              whileInView={{ opacity: 1, scale: 1 }}
+                initial={{ opacity: 0, scale: 0.9 }}
 
-              viewport={{ once: true }}
+                whileInView={{ opacity: 1, scale: 1 }}
 
-              className="inline-flex items-center gap-3 px-8 py-5 rounded-2xl backdrop-blur-xl bg-gradient-to-r from-[#10b981]/15 to-[#3b82f6]/10 border border-[#10b981]/30"
+                viewport={{ once: true }}
 
-            >
+                className="inline-flex items-center gap-4 px-10 py-6 rounded-3xl backdrop-blur-xl bg-gradient-to-r from-[#10b981]/15 to-[#3b82f6]/10 border border-[#10b981]/30 shadow-[0_10px_50px_-15px_rgba(16,185,129,0.5)]"
 
-              <div className="text-4xl md:text-5xl font-black bg-gradient-to-r from-[#10b981] to-[#3b82f6] bg-clip-text text-transparent">500+</div>
+              >
 
-              <div className="text-left">
+                <div className="text-5xl md:text-7xl font-black bg-gradient-to-r from-[#10b981] to-[#3b82f6] bg-clip-text text-transparent leading-none">500+</div>
 
-                <div className="text-white font-semibold leading-tight">abogados creciendo</div>
+                <div className="text-left">
 
-                <div className="text-white/60 text-sm uppercase tracking-wide">en Latam</div>
+                  <div className="text-white font-bold text-lg md:text-xl leading-tight">abogados creciendo</div>
 
-              </div>
+                  <div className="text-white/60 text-sm md:text-base uppercase tracking-[0.2em]">en Latam</div>
 
-            </motion.div>
+                </div>
+
+              </motion.div>
+
+              <motion.a
+
+                href="/register"
+
+                whileHover={{ scale: 1.05 }}
+
+                whileTap={{ scale: 0.97 }}
+
+                className="relative inline-flex items-center justify-center px-10 py-5 rounded-2xl bg-gradient-to-r from-[#f97316] to-[#fb923c] text-white font-bold text-lg overflow-hidden group shadow-[0_0_40px_rgba(249,115,22,0.5)]"
+
+                data-testid="cta-trial-identidad"
+
+              >
+
+                <span className="absolute -inset-1 rounded-2xl bg-gradient-to-r from-[#f97316] to-[#fb923c] opacity-50 blur-md animate-pulse pointer-events-none" />
+
+                <span className="absolute top-0 left-[-60%] h-full w-1/3 bg-white/40 skew-x-[-20deg] blur-md group-hover:left-[140%] transition-all duration-700 ease-out pointer-events-none" />
+
+                <span className="relative flex items-center">
+
+                  Prueba gratis tu espacio jurídico
+
+                  <motion.span animate={{ x: [0, 6, 0] }} transition={{ repeat: Infinity, duration: 1.2, ease: 'easeInOut' }} className="ml-2 inline-flex">
+
+                    <ArrowRight className="w-5 h-5" />
+
+                  </motion.span>
+
+                </span>
+
+              </motion.a>
+
+            </div>
 
           </motion.div>
 
@@ -2166,13 +2222,13 @@ export const LandingPage = () => {
 
             <p className="text-xl lg:text-2xl text-white font-semibold mb-6">
 
-              ¿Gestionas una firma jurídica en crecimiento o un bufete con más de 10 profesionales?
+              Prueba Punto Cero Legal durante 7 días completamente gratis.
 
             </p>
 
-            <div className="space-y-4 text-white/70 leading-relaxed text-left md:text-center max-w-3xl mx-auto">
+            <div className="space-y-4 text-white/75 leading-relaxed text-left md:text-center max-w-3xl mx-auto text-lg md:text-xl font-light">
 
-              <p>Transforma la manera en que gestionas tu práctica legal con una plataforma empresarial diseñada para crecer junto a tu organización.</p>
+              <p>Descubre cómo una plataforma todo en uno puede optimizar la gestión de clientes, expedientes, documentos, facturación e inteligencia jurídica para tu firma. No se requiere compromiso y tendrás acompañamiento durante todo el proceso de evaluación.</p>
 
             </div>
 
@@ -2186,15 +2242,17 @@ export const LandingPage = () => {
 
             {[
 
-              { icon: Crown, title: 'CONTROL TOTAL', color: '#f97316', desc: 'Administra tu propio entorno privado con capacidad para gestionar más de 500 casos activos, múltiples equipos de trabajo y operaciones simultáneas sin interferencias.' },
+              { icon: Briefcase, title: 'CRM Jurídico', color: '#3b82f6', desc: 'Gestiona clientes, prospectos y seguimiento comercial de tu firma en un solo lugar.' },
 
-              { icon: Scale, title: 'INDEPENDENCIA TECNOLÓGICA', color: '#3b82f6', desc: 'Desarrollo personalizado con infraestructura exclusiva para tu firma.' },
+              { icon: FolderKanban, title: 'Gestión de Casos', color: '#f97316', desc: 'Controla expedientes, plazos y avances con tableros claros y en tiempo real.' },
 
-              { icon: Shield, title: 'SEGURIDAD EMPRESARIAL', color: '#10b981', desc: 'Entorno robusto con altos estándares de protección, privacidad y control de acceso.' },
+              { icon: FileText, title: 'Documentos Inteligentes', color: '#10b981', desc: 'Genera, organiza y almacena documentos legales con plantillas automatizadas.' },
 
-              { icon: Sparkles, title: 'PERSONALIZACIÓN AVANZADA', color: '#8b5cf6', desc: 'Adaptamos módulos, procesos, automatizaciones y flujos de trabajo según las necesidades de tu organización.' },
+              { icon: CheckCircle2, title: 'Firma Electrónica', color: '#8b5cf6', desc: 'Firma y valida documentos de forma digital, segura y con plena validez.' },
 
-              { icon: Users, title: 'CONSULTORÍA EXCLUSIVA', color: '#ec4899', desc: 'Acompañamiento especializado desde la implementación hasta la puesta en marcha.' },
+              { icon: Brain, title: 'IA Jurídica', color: '#ec4899', desc: 'Analiza documentos, redacta contratos y agiliza tu trabajo con inteligencia artificial.' },
+
+              { icon: Shield, title: 'Seguridad Empresarial', color: '#14b8a6', desc: 'Protección de datos profesionales con controles avanzados y estándares empresariales.' },
 
             ].map((b, i) => (
 
@@ -2244,27 +2302,39 @@ export const LandingPage = () => {
 
               transition={{ delay: 0.4 }}
 
-              className="relative backdrop-blur-2xl bg-gradient-to-br from-[#f97316]/10 to-[#3b82f6]/10 border border-[#f97316]/30 rounded-3xl p-7"
+              className="relative backdrop-blur-2xl bg-gradient-to-br from-[#f97316]/10 to-[#3b82f6]/10 border border-[#f97316]/30 rounded-3xl p-7 sm:col-span-2 lg:col-span-3"
 
             >
 
-              <h3 className="text-white font-bold tracking-wide mb-4">IDEAL PARA</h3>
+              <h3 className="text-white/70 font-bold mb-6 text-center uppercase tracking-[0.2em]">Elige el tamaño de tu firma</h3>
 
-              <ul className="space-y-2.5">
+              <div className="grid sm:grid-cols-2 gap-5 max-w-3xl mx-auto">
 
-                {['Firmas Jurídicas', 'Bufetes Corporativos', 'Redes de Abogados', 'Organizaciones Legales de Alto Volumen', 'Equipos Jurídicos Empresariales', 'Operaciones con más de 10 profesionales'].map(item => (
+                {[
 
-                  <li key={item} className="flex items-start gap-2 text-sm text-white/80">
+                  { title: 'Firma en crecimiento', sub: 'Hasta 5 abogados', color: '#3b82f6', icon: Sparkles },
 
-                    <CheckCircle className="w-4 h-4 mt-0.5 flex-shrink-0 text-[#10b981]" />
+                  { title: 'Firma consolidada', sub: 'Más de 10 abogados', color: '#f97316', icon: Crown },
 
-                    <span>{item}</span>
+                ].map(opt => (
 
-                  </li>
+                  <div key={opt.title} className="rounded-2xl p-6 text-center border" style={{ background: `${opt.color}14`, borderColor: `${opt.color}55` }}>
+
+                    <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-3 mx-auto border" style={{ background: `${opt.color}1f`, borderColor: `${opt.color}66` }}>
+
+                      <opt.icon className="w-7 h-7" style={{ color: opt.color }} />
+
+                    </div>
+
+                    <h4 className="text-xl md:text-2xl font-bold text-white mb-1">{opt.title}</h4>
+
+                    <p className="text-base font-semibold" style={{ color: opt.color }}>{opt.sub}</p>
+
+                  </div>
 
                 ))}
 
-              </ul>
+              </div>
 
             </motion.div>
 
@@ -2290,11 +2360,11 @@ export const LandingPage = () => {
 
             <div className="relative z-10">
 
-              <p className="text-white/70 mb-5 leading-relaxed">
+              <h3 className="text-3xl md:text-4xl font-extrabold text-white mb-5 leading-tight">
 
-                Transforma la manera en que gestionas tu práctica legal con una plataforma empresarial diseñada para crecer junto a tu organización.
+                Comienza tu prueba gratuita
 
-              </p>
+              </h3>
 
               <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-lg font-bold mb-8">
 
@@ -2312,13 +2382,11 @@ export const LandingPage = () => {
 
               <motion.a
 
-                href="mailto:puntocerolegal@gmail.com?subject=Solicitud%20de%20Consultor%C3%ADa%20Empresarial%20-%20Punto%20Cero%20Partner&body=Hola%2C%20gestiono%20una%20firma%20jur%C3%ADdica%20y%20deseo%20conocer%20la%20soluci%C3%B3n%20Punto%20Cero%20Partner."
+                href="/register"
 
                 whileHover={{ scale: 1.05 }}
 
                 whileTap={{ scale: 0.97 }}
-
-                style={{ display: 'none' }}
 
                 className="relative inline-flex items-center px-10 py-5 rounded-2xl bg-gradient-to-r from-[#f97316] via-[#fb923c] to-[#3b82f6] text-white font-bold text-lg overflow-hidden group shadow-[0_0_40px_rgba(249,115,22,0.45)]"
 
@@ -2332,13 +2400,23 @@ export const LandingPage = () => {
 
                 <span className="relative flex items-center">
 
-                  <Crown className="w-5 h-5 mr-2" />
+                  <Sparkles className="w-5 h-5 mr-2" />
 
-                  SOLICITAR CONSULTORÍA EMPRESARIAL
+                  Comienza tu prueba gratuita — Activa tu acceso Trial de 7 días.
 
                 </span>
 
               </motion.a>
+
+              <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 mt-6 text-sm text-white/70">
+
+                <span className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-[#10b981]" /> Sin tarjeta de crédito</span>
+
+                <span className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-[#10b981]" /> Acceso inmediato al Trial</span>
+
+                <span className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-[#10b981]" /> Acompañamiento personalizado</span>
+
+              </div>
 
             </div>
 

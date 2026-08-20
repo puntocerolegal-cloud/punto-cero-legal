@@ -23,6 +23,10 @@ Plataforma LegalTech SaaS premium para abogados en LATAM. Landing page + Dashboa
 7. FIRMAS JURÍDICAS (antes "Punto Cero Partner", `id=partner`): título → "El futuro de tu firma comienza aquí.", imagen de bufete de fondo, texto introductorio actualizado; botón `cta-partner` OCULTO con display:none (conservado en el DOM).
 - CTA final "¿Listo para Transformar...?" se mantiene antes del footer.
 
+**Rediseño visual/contenido bloques 1 y 7 (2025-07):**
+- BLOQUE 1 (IDENTIDAD/hero): imagen de fondo de abogados profesionales, título grande (7xl) con gradiente, subtítulo, 5 etiquetas en carrusel/slider animado (marquee framer-motion), contador destacado "500+ abogados creciendo en Latam", botón CTA "Prueba gratis tu espacio jurídico" → /register, orbes animados.
+- BLOQUE 7 (FIRMAS/partner): título "El futuro de tu firma comienza aquí.", texto de prueba 7 días gratis, 6 módulos (CRM Jurídico, Gestión de Casos, Documentos Inteligentes, Firma Electrónica, IA Jurídica, Seguridad Empresarial), dos opciones destacadas (Firma en crecimiento - Hasta 5 abogados / Firma consolidada - Más de 10 abogados), CTA visible "Comienza tu prueba gratuita — Activa tu acceso Trial de 7 días." → /register + 3 puntos de confianza (Sin tarjeta de crédito, Acceso inmediato al Trial, Acompañamiento personalizado).
+
 - Hero con título emocional "¿Cansado de que tus problemas legales no reciban la atención que merecen?"
 - 6 módulos visuales con imágenes reales
 - Sección "Confianza y Compromiso" (Trayectoria, Trabajamos para Ti, Red de Confianza)
