@@ -51,11 +51,11 @@ const SUPPORT_WHATSAPP = '573028322083';
 
 // Slides del hero (bloque IDENTIDAD) — slider automático con imágenes adjuntas
 const HERO_SLIDES = [
-  { src: 'https://customer-assets-cm19k8pv.emergentagent.net/job_legal-ui-modern/artifacts/nxwgj7k3_Captura%20de%20pantalla%202026-08-20%20071641.png', alt: 'Punto Cero System — Where everything begins' },
-  { src: 'https://customer-assets-cm19k8pv.emergentagent.net/job_legal-ui-modern/artifacts/ehg098my_Captura%20de%20pantalla%202026-08-20%20071557.png', alt: 'El origen — Donde todo comienza' },
-  { src: 'https://customer-assets-cm19k8pv.emergentagent.net/job_legal-ui-modern/artifacts/8f9gfbkk_Captura%20de%20pantalla%202026-08-20%20071538.png', alt: 'El problema — Una América Latina fragmentada' },
-  { src: 'https://customer-assets-cm19k8pv.emergentagent.net/job_legal-ui-modern/artifacts/9vcx0fpn_Captura%20de%20pantalla%202026-08-20%20071515.png', alt: 'La oportunidad — 18 países, una base tecnológica' },
-  { src: 'https://customer-assets-cm19k8pv.emergentagent.net/job_legal-ui-modern/artifacts/k2ydu5s9_Captura%20de%20pantalla%202026-08-20%20071438.png', alt: 'La visión — Esto no es una aplicación, es una plataforma' },
+  { src: 'https://customer-assets-cm19k8pv.emergentagent.net/job_legal-ui-modern/artifacts/nxwgj7k3_Captura%20de%20pantalla%202026-08-20%20071641.png', alt: 'Punto Cero System', eyebrow: 'Punto Cero System', titleLead: 'Punto Cero', titleAccent: 'System', subtitle: 'Donde todo comienza: infraestructura tecnológica compartida para un ecosistema latinoamericano conectado.' },
+  { src: 'https://customer-assets-cm19k8pv.emergentagent.net/job_legal-ui-modern/artifacts/ehg098my_Captura%20de%20pantalla%202026-08-20%20071557.png', alt: 'El origen', eyebrow: '01 · El Origen', titleLead: 'Donde todo', titleAccent: 'comienza.', subtitle: 'Punto Cero es el momento en que alguien decide volver a empezar y construir un futuro nuevo.' },
+  { src: 'https://customer-assets-cm19k8pv.emergentagent.net/job_legal-ui-modern/artifacts/8f9gfbkk_Captura%20de%20pantalla%202026-08-20%20071538.png', alt: 'El problema', eyebrow: '02 · El Problema', titleLead: 'Una América Latina', titleAccent: 'fragmentada.', subtitle: 'Talento y capacidad de crecer, pero con herramientas desconectadas y procesos manuales.' },
+  { src: 'https://customer-assets-cm19k8pv.emergentagent.net/job_legal-ui-modern/artifacts/9vcx0fpn_Captura%20de%20pantalla%202026-08-20%20071515.png', alt: 'La oportunidad', eyebrow: '03 · La Oportunidad', titleLead: '18 países, una', titleAccent: 'base tecnológica.', subtitle: 'Una red de países con retos operativos y tecnológicos similares en toda la región.' },
+  { src: 'https://customer-assets-cm19k8pv.emergentagent.net/job_legal-ui-modern/artifacts/k2ydu5s9_Captura%20de%20pantalla%202026-08-20%20071438.png', alt: 'La visión', eyebrow: '04 · La Visión', titleLead: 'No es una app,', titleAccent: 'es una plataforma.', subtitle: 'Una base reusable capaz de sostener múltiples plataformas profesionales especializadas.' },
 ];
 
 // Prefijos telefónicos por país (validación en vivo del formulario)
@@ -401,32 +401,48 @@ export const LandingPage = () => {
         <motion.div aria-hidden="true" animate={{ y: [0, 25, 0], opacity: [0.4, 0.7, 0.4] }} transition={{ repeat: Infinity, duration: 10, ease: 'easeInOut' }} className="absolute bottom-0 left-10 w-96 h-96 bg-[#10b981]/15 rounded-full blur-3xl pointer-events-none" />
 
         <div className="container mx-auto relative z-10 max-w-6xl">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="text-center mb-8"
-          >
-            <span className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-gradient-to-r from-[#3b82f6]/20 via-[#f97316]/20 to-[#10b981]/20 border border-white/15 backdrop-blur-sm text-white/80 text-xs font-bold uppercase tracking-[0.25em]">
-              <Sparkles className="w-4 h-4 text-[#f97316]" /> Punto Cero System
-            </span>
-          </motion.div>
-
-          <div className="relative rounded-3xl overflow-hidden border border-white/10 backdrop-blur-xl bg-white/[0.03] shadow-[0_25px_80px_-20px_rgba(0,0,0,0.75)]">
-            <div className="relative w-full h-[460px] sm:h-[560px] lg:h-[660px] bg-[#0b1220]">
+          <div className="relative rounded-3xl overflow-hidden border border-white/10 shadow-[0_25px_80px_-20px_rgba(0,0,0,0.75)]">
+            <div className="relative w-full h-[520px] sm:h-[600px] lg:h-[660px] bg-[#0b1220]">
               <AnimatePresence mode="wait">
-                <motion.img
+                <motion.div
                   key={heroSlide}
-                  src={HERO_SLIDES[heroSlide].src}
-                  alt={HERO_SLIDES[heroSlide].alt}
-                  initial={{ opacity: 0, scale: 1.03 }}
+                  initial={{ opacity: 0, scale: 1.04 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.99 }}
-                  transition={{ duration: 0.7, ease: 'easeInOut' }}
-                  className="absolute inset-0 w-full h-full object-contain"
-                  draggable={false}
-                />
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.8, ease: 'easeInOut' }}
+                  className="absolute inset-0"
+                >
+                  {/* Imagen de fondo */}
+                  <div
+                    className="absolute inset-0 bg-cover bg-center"
+                    style={{ backgroundImage: `url('${HERO_SLIDES[heroSlide].src}')` }}
+                    role="img"
+                    aria-label={HERO_SLIDES[heroSlide].alt}
+                  />
+                  {/* Overlays con la paleta de la página para integrar y dar legibilidad */}
+                  <div className="absolute inset-0 bg-[#0f172a]/70" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0f172a] via-[#0f172a]/85 to-[#0f172a]/25" />
+                  <div className="absolute inset-0 bg-gradient-to-br from-[#3b82f6]/25 via-transparent to-[#f97316]/25" />
+                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_85%,rgba(16,185,129,0.18),transparent_45%)]" />
+
+                  {/* Texto del slide, tipografía del sitio */}
+                  <div className="relative z-10 h-full flex flex-col justify-end p-8 sm:p-12 lg:p-16">
+                    <div className="max-w-2xl">
+                      <span className="inline-flex items-center gap-2 self-start px-4 py-1.5 rounded-full bg-white/10 border border-white/15 backdrop-blur-sm text-[#f97316] text-xs font-bold uppercase tracking-[0.25em] mb-5">
+                        {HERO_SLIDES[heroSlide].eyebrow}
+                      </span>
+                      <h2 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-white leading-[1.05] tracking-tight mb-4 [text-shadow:0_2px_20px_rgba(0,0,0,0.6)]">
+                        {HERO_SLIDES[heroSlide].titleLead}{' '}
+                        <span className="bg-gradient-to-r from-[#3b82f6] via-[#f97316] to-[#10b981] bg-clip-text text-transparent">{HERO_SLIDES[heroSlide].titleAccent}</span>
+                      </h2>
+                      <p className="text-lg md:text-xl text-white/85 leading-relaxed max-w-xl [text-shadow:0_2px_16px_rgba(0,0,0,0.6)]">
+                        {HERO_SLIDES[heroSlide].subtitle}
+                      </p>
+                    </div>
+                  </div>
+                </motion.div>
               </AnimatePresence>
+
               <div className="absolute inset-0 pointer-events-none ring-1 ring-inset ring-white/5 rounded-3xl" />
             </div>
 
@@ -434,7 +450,7 @@ export const LandingPage = () => {
               type="button"
               onClick={() => setHeroSlide((s) => (s - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)}
               aria-label="Diapositiva anterior"
-              className="absolute left-3 md:left-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full backdrop-blur-md bg-white/10 border border-white/20 text-white flex items-center justify-center hover:bg-[#f97316] hover:border-[#f97316] transition-all duration-300"
+              className="absolute left-3 md:left-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full backdrop-blur-md bg-white/10 border border-white/20 text-white flex items-center justify-center hover:bg-[#f97316] hover:border-[#f97316] transition-all duration-300 z-20"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
@@ -442,7 +458,7 @@ export const LandingPage = () => {
               type="button"
               onClick={() => setHeroSlide((s) => (s + 1) % HERO_SLIDES.length)}
               aria-label="Diapositiva siguiente"
-              className="absolute right-3 md:right-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full backdrop-blur-md bg-white/10 border border-white/20 text-white flex items-center justify-center hover:bg-[#f97316] hover:border-[#f97316] transition-all duration-300"
+              className="absolute right-3 md:right-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full backdrop-blur-md bg-white/10 border border-white/20 text-white flex items-center justify-center hover:bg-[#f97316] hover:border-[#f97316] transition-all duration-300 z-20"
             >
               <ChevronRight className="w-5 h-5" />
             </button>
