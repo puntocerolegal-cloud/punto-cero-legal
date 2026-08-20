@@ -103,6 +103,16 @@ const HERO_SLIDES = [
     ],
     note: 'Punto Cero Legal es la vertical jurídica: la plataforma todo-en-uno para abogados y firmas.',
   },
+  {
+    eyebrow: 'Punto Cero Legal',
+    lead: 'Tu espacio profesional', accent: 'jurídico.',
+    description: 'La plataforma todo-en-uno para abogados y firmas: CRM jurídico, gestión de casos, documentos, agenda, facturación e inteligencia jurídica reunidos en un solo lugar.',
+    centered: true,
+    pointsType: 'chips',
+    points: ['CRM Jurídico', 'Gestión de Casos', 'Documentos', 'Agenda', 'Facturación', 'IA Jurídica'],
+    cta: { label: 'Prueba gratis tu espacio jurídico', href: '/register' },
+    note: '7 días gratis · Sin tarjeta de crédito',
+  },
 ];
 
 // Prefijos telefónicos por país (validación en vivo del formulario)
@@ -153,13 +163,15 @@ export const LandingPage = () => {
 
   // Slider automático del hero (IDENTIDAD)
   const [heroSlide, setHeroSlide] = useState(0);
+  const [heroPaused, setHeroPaused] = useState(false);
 
   useEffect(() => {
+    if (heroPaused) return undefined;
     const timer = setInterval(() => {
       setHeroSlide((s) => (s + 1) % HERO_SLIDES.length);
-    }, 5000);
+    }, 8000);
     return () => clearInterval(timer);
-  }, []);
+  }, [heroPaused]);
 
   
 
@@ -448,7 +460,11 @@ export const LandingPage = () => {
         <motion.div aria-hidden="true" animate={{ y: [0, 25, 0], opacity: [0.4, 0.7, 0.4] }} transition={{ repeat: Infinity, duration: 10, ease: 'easeInOut' }} className="absolute bottom-0 left-10 w-96 h-96 bg-[#10b981]/15 rounded-full blur-3xl pointer-events-none" />
 
         <div className="container mx-auto relative z-10 max-w-6xl">
-          <div className="relative rounded-3xl overflow-hidden border border-white/10 backdrop-blur-xl bg-white/[0.03] shadow-[0_25px_80px_-20px_rgba(0,0,0,0.75)]">
+          <div
+            className="relative rounded-3xl overflow-hidden border border-white/10 backdrop-blur-xl bg-white/[0.03] shadow-[0_25px_80px_-20px_rgba(0,0,0,0.75)]"
+            onMouseEnter={() => setHeroPaused(true)}
+            onMouseLeave={() => setHeroPaused(false)}
+          >
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_20%,rgba(59,130,246,0.10),transparent_45%),radial-gradient(circle_at_85%_80%,rgba(249,115,22,0.10),transparent_45%)] pointer-events-none" />
             <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[70%] h-px bg-gradient-to-r from-transparent via-[#f97316]/50 to-transparent" />
 
@@ -463,6 +479,53 @@ export const LandingPage = () => {
               >
                 {(() => {
                   const s = HERO_SLIDES[heroSlide];
+                  if (s.centered) {
+                    return (
+                      <div className="w-full max-w-3xl mx-auto text-center">
+                        <span className="inline-flex items-center px-4 py-1.5 rounded-full bg-white/10 border border-white/15 backdrop-blur-sm text-[#f97316] text-xs font-bold uppercase tracking-[0.25em] mb-6">
+                          {s.eyebrow}
+                        </span>
+                        <h2 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-white leading-[1.06] tracking-tight mb-5">
+                          {s.lead}{' '}
+                          <span className="bg-gradient-to-r from-[#3b82f6] via-[#f97316] to-[#10b981] bg-clip-text text-transparent">{s.accent}</span>
+                        </h2>
+                        <p className="text-lg md:text-xl text-white/75 leading-relaxed max-w-2xl mx-auto font-light mb-8">
+                          {s.description}
+                        </p>
+                        {s.pointsType === 'chips' && (
+                          <div className="flex flex-wrap justify-center gap-2.5 mb-9">
+                            {s.points.map((p) => (
+                              <span key={p} className="px-4 py-2 rounded-full bg-white/[0.06] border border-white/[0.12] text-sm font-semibold text-white/85">
+                                {p}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                        {s.cta && (
+                          <motion.a
+                            href={s.cta.href}
+                            whileHover={{ scale: 1.05 }}
+                            whileTap={{ scale: 0.97 }}
+                            className="relative inline-flex items-center justify-center px-10 py-5 rounded-2xl bg-gradient-to-r from-[#f97316] to-[#fb923c] text-white font-bold text-lg overflow-hidden group shadow-[0_0_40px_rgba(249,115,22,0.5)]"
+                            data-testid="cta-trial-hero"
+                          >
+                            <span className="absolute -inset-1 rounded-2xl bg-gradient-to-r from-[#f97316] to-[#fb923c] opacity-50 blur-md animate-pulse pointer-events-none" />
+                            <span className="absolute top-0 left-[-60%] h-full w-1/3 bg-white/40 skew-x-[-20deg] blur-md group-hover:left-[140%] transition-all duration-700 ease-out pointer-events-none" />
+                            <span className="relative flex items-center">
+                              <Sparkles className="w-5 h-5 mr-2" />
+                              {s.cta.label}
+                              <motion.span animate={{ x: [0, 6, 0] }} transition={{ repeat: Infinity, duration: 1.2, ease: 'easeInOut' }} className="ml-2 inline-flex">
+                                <ArrowRight className="w-5 h-5" />
+                              </motion.span>
+                            </span>
+                          </motion.a>
+                        )}
+                        {s.note && (
+                          <p className="text-white/50 text-sm mt-5">{s.note}</p>
+                        )}
+                      </div>
+                    );
+                  }
                   return (
                     <div className="grid lg:grid-cols-2 gap-8 lg:gap-12 items-center w-full">
                       {/* Columna de texto */}
