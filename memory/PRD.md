@@ -24,7 +24,7 @@ Plataforma LegalTech SaaS premium para abogados en LATAM. Landing page + Dashboa
 - CTA final "¿Listo para Transformar...?" se mantiene antes del footer.
 
 **Rediseño visual/contenido bloques 1 y 7 (2025-07):**
-- BLOQUE 1 (IDENTIDAD/hero): imagen de fondo de abogados profesionales, título grande (7xl) con gradiente, subtítulo, 5 etiquetas en carrusel/slider animado (marquee framer-motion), contador destacado "500+ abogados creciendo en Latam", botón CTA "Prueba gratis tu espacio jurídico" → /register, orbes animados.
+- BLOQUE 1 (IDENTIDAD/hero): SLIDER AUTOMÁTICO (auto-avance 5s + flechas + dots) con 5 imágenes adjuntas de la narrativa "Punto Cero System" (portada, El Origen, El Problema, La Oportunidad, La Visión). Marco glass sobre navy, badge "Punto Cero System", transiciones fade (AnimatePresence). HERO_SLIDES array a nivel módulo + estado heroSlide con useEffect/interval. Reemplaza todo el contenido previo del bloque.
 - BLOQUE 7 (FIRMAS/partner): título "El futuro de tu firma comienza aquí.", texto de prueba 7 días gratis, 6 módulos (CRM Jurídico, Gestión de Casos, Documentos Inteligentes, Firma Electrónica, IA Jurídica, Seguridad Empresarial), dos opciones destacadas (Firma en crecimiento - Hasta 5 abogados / Firma consolidada - Más de 10 abogados), CTA visible "Comienza tu prueba gratuita — Activa tu acceso Trial de 7 días." → /register + 3 puntos de confianza (Sin tarjeta de crédito, Acceso inmediato al Trial, Acompañamiento personalizado).
 
 - Hero con título emocional "¿Cansado de que tus problemas legales no reciban la atención que merecen?"

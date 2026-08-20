@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 
 import { useNavigate, Link } from 'react-router-dom';
 
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 
 import axios from 'axios';
 
@@ -13,7 +13,7 @@ import {
 
   Shield, Lock, Users, Award, CheckCircle, ArrowRight, Scale, FileText, Clock,
 
-  Briefcase, Calendar, FolderKanban, BookOpen, Video, Brain, Menu, X,
+  Briefcase, Calendar, FolderKanban, BookOpen, Video, Brain, Menu, X, ChevronLeft, ChevronRight,
 
   Mail, MessageCircle, Instagram, Facebook, Crown, Sparkles, CheckCircle2, Loader2
 
@@ -48,6 +48,15 @@ const LATAM_COUNTRIES = [
 
 
 const SUPPORT_WHATSAPP = '573028322083';
+
+// Slides del hero (bloque IDENTIDAD) — slider automático con imágenes adjuntas
+const HERO_SLIDES = [
+  { src: 'https://customer-assets-cm19k8pv.emergentagent.net/job_legal-ui-modern/artifacts/nxwgj7k3_Captura%20de%20pantalla%202026-08-20%20071641.png', alt: 'Punto Cero System — Where everything begins' },
+  { src: 'https://customer-assets-cm19k8pv.emergentagent.net/job_legal-ui-modern/artifacts/ehg098my_Captura%20de%20pantalla%202026-08-20%20071557.png', alt: 'El origen — Donde todo comienza' },
+  { src: 'https://customer-assets-cm19k8pv.emergentagent.net/job_legal-ui-modern/artifacts/8f9gfbkk_Captura%20de%20pantalla%202026-08-20%20071538.png', alt: 'El problema — Una América Latina fragmentada' },
+  { src: 'https://customer-assets-cm19k8pv.emergentagent.net/job_legal-ui-modern/artifacts/9vcx0fpn_Captura%20de%20pantalla%202026-08-20%20071515.png', alt: 'La oportunidad — 18 países, una base tecnológica' },
+  { src: 'https://customer-assets-cm19k8pv.emergentagent.net/job_legal-ui-modern/artifacts/k2ydu5s9_Captura%20de%20pantalla%202026-08-20%20071438.png', alt: 'La visión — Esto no es una aplicación, es una plataforma' },
+];
 
 // Prefijos telefónicos por país (validación en vivo del formulario)
 const PHONE_PREFIXES = {
@@ -94,6 +103,16 @@ export const LandingPage = () => {
   const [menuOpen, setMenuOpen] = useState(false);
 
   const [billingCycle, setBillingCycle] = useState('monthly');
+
+  // Slider automático del hero (IDENTIDAD)
+  const [heroSlide, setHeroSlide] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setHeroSlide((s) => (s + 1) % HERO_SLIDES.length);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, []);
 
   
 
@@ -375,162 +394,73 @@ export const LandingPage = () => {
 
 
 
-      {/* === IDENTIDAD (Ecosistema Punto Cero System OS) === */}
-
+      {/* === IDENTIDAD — Slider automático (Punto Cero System) === */}
       <section id="identidad" className="relative pt-32 pb-20 px-6 overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-br from-[#0b1220] via-[#0f172a] to-[#0b1220]" />
+        <motion.div aria-hidden="true" animate={{ y: [0, -25, 0], opacity: [0.4, 0.7, 0.4] }} transition={{ repeat: Infinity, duration: 8, ease: 'easeInOut' }} className="absolute top-10 right-10 w-96 h-96 bg-[#3b82f6]/15 rounded-full blur-3xl pointer-events-none" />
+        <motion.div aria-hidden="true" animate={{ y: [0, 25, 0], opacity: [0.4, 0.7, 0.4] }} transition={{ repeat: Infinity, duration: 10, ease: 'easeInOut' }} className="absolute bottom-0 left-10 w-96 h-96 bg-[#10b981]/15 rounded-full blur-3xl pointer-events-none" />
 
-        {/* Imagen legal/jurídica de fondo */}
-
-        <div className="absolute inset-0 bg-cover bg-center opacity-[0.18]" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1676694047732-768cea5b66eb?crop=entropy&cs=srgb&fm=jpg&q=85&w=1800')" }} aria-hidden="true" />
-
-        <div className="absolute inset-0 bg-gradient-to-b from-[#0f172a]/85 via-[#0f172a]/80 to-[#0f172a]" />
-
-        <div className="absolute inset-0 bg-gradient-to-br from-[#3b82f6]/15 via-transparent to-[#f97316]/15" />
-
-        <motion.div aria-hidden="true" animate={{ y: [0, -25, 0], opacity: [0.5, 0.85, 0.5] }} transition={{ repeat: Infinity, duration: 7, ease: 'easeInOut' }} className="absolute top-10 right-10 w-96 h-96 bg-[#3b82f6]/25 rounded-full blur-3xl pointer-events-none" />
-
-        <motion.div aria-hidden="true" animate={{ y: [0, 25, 0], opacity: [0.5, 0.85, 0.5] }} transition={{ repeat: Infinity, duration: 9, ease: 'easeInOut' }} className="absolute bottom-0 left-10 w-96 h-96 bg-[#f97316]/25 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="container mx-auto relative z-10">
-
+        <div className="container mx-auto relative z-10 max-w-6xl">
           <motion.div
-
             initial={{ opacity: 0, y: 30 }}
-
             animate={{ opacity: 1, y: 0 }}
-
             transition={{ duration: 0.6 }}
-
-            className="max-w-4xl mx-auto text-center"
-
+            className="text-center mb-8"
           >
-
-            <span className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-gradient-to-r from-[#3b82f6]/20 via-[#f97316]/20 to-[#10b981]/20 border border-white/15 backdrop-blur-sm text-white/80 text-xs font-bold uppercase tracking-[0.25em] mb-6">
-
-              <Sparkles className="w-4 h-4 text-[#f97316]" /> Punto Cero System OS
-
+            <span className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-gradient-to-r from-[#3b82f6]/20 via-[#f97316]/20 to-[#10b981]/20 border border-white/15 backdrop-blur-sm text-white/80 text-xs font-bold uppercase tracking-[0.25em]">
+              <Sparkles className="w-4 h-4 text-[#f97316]" /> Punto Cero System
             </span>
-
-            <h2 className="text-4xl md:text-6xl lg:text-7xl font-extrabold text-white mb-6 leading-[1.08] tracking-tight">
-
-              El espacio profesional para <span className="bg-gradient-to-r from-[#3b82f6] via-[#f97316] to-[#10b981] bg-clip-text text-transparent">abogados y firmas jurídicas</span>
-
-            </h2>
-
-            <p className="text-lg md:text-2xl text-white/75 leading-relaxed mb-10 max-w-3xl mx-auto font-light">
-
-              Punto Cero Legal es el espacio profesional para abogados y firmas jurídicas dentro del ecosistema Punto Cero System OS.
-
-            </p>
-
-            {/* Etiquetas animadas — slider/carrusel continuo */}
-
-            <div className="relative overflow-hidden mb-14 py-2 max-w-3xl mx-auto [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]">
-
-              <motion.div
-
-                className="flex gap-3 w-max"
-
-                animate={{ x: ['0%', '-50%'] }}
-
-                transition={{ repeat: Infinity, ease: 'linear', duration: 18 }}
-
-              >
-
-                {[0, 1].flatMap((dup) => [
-
-                  { icon: Briefcase, label: 'Herramientas profesionales', color: '#3b82f6' },
-
-                  { icon: Scale, label: 'Gestión jurídica', color: '#f97316' },
-
-                  { icon: Brain, label: 'IA', color: '#ec4899' },
-
-                  { icon: Users, label: 'Comunidad profesional', color: '#8b5cf6' },
-
-                  { icon: Sparkles, label: 'Crecimiento', color: '#10b981' },
-
-                ].map((chip, ci) => (
-
-                  <div key={`chip-${dup}-${ci}`} className="inline-flex items-center gap-2 px-5 py-3 rounded-full backdrop-blur-xl bg-white/[0.06] border border-white/[0.12] whitespace-nowrap shadow-lg">
-
-                    <chip.icon className="w-5 h-5" style={{ color: chip.color }} />
-
-                    <span className="text-base font-semibold text-white/90">{chip.label}</span>
-
-                  </div>
-
-                )))}
-
-              </motion.div>
-
-            </div>
-
-            <div className="flex flex-col items-center gap-8">
-
-              <motion.div
-
-                initial={{ opacity: 0, scale: 0.9 }}
-
-                whileInView={{ opacity: 1, scale: 1 }}
-
-                viewport={{ once: true }}
-
-                className="inline-flex items-center gap-4 px-10 py-6 rounded-3xl backdrop-blur-xl bg-gradient-to-r from-[#10b981]/15 to-[#3b82f6]/10 border border-[#10b981]/30 shadow-[0_10px_50px_-15px_rgba(16,185,129,0.5)]"
-
-              >
-
-                <div className="text-5xl md:text-7xl font-black bg-gradient-to-r from-[#10b981] to-[#3b82f6] bg-clip-text text-transparent leading-none">500+</div>
-
-                <div className="text-left">
-
-                  <div className="text-white font-bold text-lg md:text-xl leading-tight">abogados creciendo</div>
-
-                  <div className="text-white/60 text-sm md:text-base uppercase tracking-[0.2em]">en Latam</div>
-
-                </div>
-
-              </motion.div>
-
-              <motion.a
-
-                href="/register"
-
-                whileHover={{ scale: 1.05 }}
-
-                whileTap={{ scale: 0.97 }}
-
-                className="relative inline-flex items-center justify-center px-10 py-5 rounded-2xl bg-gradient-to-r from-[#f97316] to-[#fb923c] text-white font-bold text-lg overflow-hidden group shadow-[0_0_40px_rgba(249,115,22,0.5)]"
-
-                data-testid="cta-trial-identidad"
-
-              >
-
-                <span className="absolute -inset-1 rounded-2xl bg-gradient-to-r from-[#f97316] to-[#fb923c] opacity-50 blur-md animate-pulse pointer-events-none" />
-
-                <span className="absolute top-0 left-[-60%] h-full w-1/3 bg-white/40 skew-x-[-20deg] blur-md group-hover:left-[140%] transition-all duration-700 ease-out pointer-events-none" />
-
-                <span className="relative flex items-center">
-
-                  Prueba gratis tu espacio jurídico
-
-                  <motion.span animate={{ x: [0, 6, 0] }} transition={{ repeat: Infinity, duration: 1.2, ease: 'easeInOut' }} className="ml-2 inline-flex">
-
-                    <ArrowRight className="w-5 h-5" />
-
-                  </motion.span>
-
-                </span>
-
-              </motion.a>
-
-            </div>
-
           </motion.div>
 
+          <div className="relative rounded-3xl overflow-hidden border border-white/10 backdrop-blur-xl bg-white/[0.03] shadow-[0_25px_80px_-20px_rgba(0,0,0,0.75)]">
+            <div className="relative w-full h-[460px] sm:h-[560px] lg:h-[660px] bg-[#0b1220]">
+              <AnimatePresence mode="wait">
+                <motion.img
+                  key={heroSlide}
+                  src={HERO_SLIDES[heroSlide].src}
+                  alt={HERO_SLIDES[heroSlide].alt}
+                  initial={{ opacity: 0, scale: 1.03 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.99 }}
+                  transition={{ duration: 0.7, ease: 'easeInOut' }}
+                  className="absolute inset-0 w-full h-full object-contain"
+                  draggable={false}
+                />
+              </AnimatePresence>
+              <div className="absolute inset-0 pointer-events-none ring-1 ring-inset ring-white/5 rounded-3xl" />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setHeroSlide((s) => (s - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)}
+              aria-label="Diapositiva anterior"
+              className="absolute left-3 md:left-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full backdrop-blur-md bg-white/10 border border-white/20 text-white flex items-center justify-center hover:bg-[#f97316] hover:border-[#f97316] transition-all duration-300"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setHeroSlide((s) => (s + 1) % HERO_SLIDES.length)}
+              aria-label="Diapositiva siguiente"
+              className="absolute right-3 md:right-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full backdrop-blur-md bg-white/10 border border-white/20 text-white flex items-center justify-center hover:bg-[#f97316] hover:border-[#f97316] transition-all duration-300"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
+          </div>
+
+          <div className="flex items-center justify-center gap-3 mt-6">
+            {HERO_SLIDES.map((_, i) => (
+              <button
+                key={`hero-dot-${i}`}
+                type="button"
+                onClick={() => setHeroSlide(i)}
+                aria-label={`Ir a la diapositiva ${i + 1}`}
+                className={`h-2.5 rounded-full transition-all duration-300 ${i === heroSlide ? 'w-8 bg-gradient-to-r from-[#f97316] to-[#fb923c]' : 'w-2.5 bg-white/25 hover:bg-white/50'}`}
+              />
+            ))}
+          </div>
         </div>
-
       </section>
-
 
 
       {/* Modules Section */}
