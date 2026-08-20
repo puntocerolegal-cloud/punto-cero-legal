@@ -93,3 +93,7 @@ android-sdk/frontend/node_modules/.cache/default-development/0.pack
 backend/scripts/backup_*/
 evidencia_fase3/
 backend/session_evidence.json
+*.env
+credentials.json
+*.key
+.credentials
