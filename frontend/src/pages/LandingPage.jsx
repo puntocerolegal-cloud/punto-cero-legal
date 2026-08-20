@@ -49,13 +49,60 @@ const LATAM_COUNTRIES = [
 
 const SUPPORT_WHATSAPP = '573028322083';
 
-// Slides del hero (bloque IDENTIDAD) — slider automático con imágenes adjuntas
+// Slides del hero (bloque IDENTIDAD) — contenido informativo (texto extraído de las láminas)
 const HERO_SLIDES = [
-  { src: 'https://customer-assets-cm19k8pv.emergentagent.net/job_legal-ui-modern/artifacts/nxwgj7k3_Captura%20de%20pantalla%202026-08-20%20071641.png', alt: 'Punto Cero System', eyebrow: 'Punto Cero System', titleLead: 'Punto Cero', titleAccent: 'System', subtitle: 'Donde todo comienza: infraestructura tecnológica compartida para un ecosistema latinoamericano conectado.' },
-  { src: 'https://customer-assets-cm19k8pv.emergentagent.net/job_legal-ui-modern/artifacts/ehg098my_Captura%20de%20pantalla%202026-08-20%20071557.png', alt: 'El origen', eyebrow: '01 · El Origen', titleLead: 'Donde todo', titleAccent: 'comienza.', subtitle: 'Punto Cero es el momento en que alguien decide volver a empezar y construir un futuro nuevo.' },
-  { src: 'https://customer-assets-cm19k8pv.emergentagent.net/job_legal-ui-modern/artifacts/8f9gfbkk_Captura%20de%20pantalla%202026-08-20%20071538.png', alt: 'El problema', eyebrow: '02 · El Problema', titleLead: 'Una América Latina', titleAccent: 'fragmentada.', subtitle: 'Talento y capacidad de crecer, pero con herramientas desconectadas y procesos manuales.' },
-  { src: 'https://customer-assets-cm19k8pv.emergentagent.net/job_legal-ui-modern/artifacts/9vcx0fpn_Captura%20de%20pantalla%202026-08-20%20071515.png', alt: 'La oportunidad', eyebrow: '03 · La Oportunidad', titleLead: '18 países, una', titleAccent: 'base tecnológica.', subtitle: 'Una red de países con retos operativos y tecnológicos similares en toda la región.' },
-  { src: 'https://customer-assets-cm19k8pv.emergentagent.net/job_legal-ui-modern/artifacts/k2ydu5s9_Captura%20de%20pantalla%202026-08-20%20071438.png', alt: 'La visión', eyebrow: '04 · La Visión', titleLead: 'No es una app,', titleAccent: 'es una plataforma.', subtitle: 'Una base reusable capaz de sostener múltiples plataformas profesionales especializadas.' },
+  {
+    eyebrow: 'Punto Cero System',
+    lead: 'Punto Cero', accent: 'System',
+    description: 'Construimos infraestructura tecnológica compartida para un ecosistema latinoamericano conectado. No es una aplicación: es una plataforma de largo plazo que conecta profesionales, empresas e industrias sobre una base escalable.',
+    pointsType: 'chips',
+    points: ['Infraestructura compartida', 'Ecosistema conectado', 'Base escalable', 'Visión de largo plazo'],
+    note: 'Punto Cero Legal es la vertical jurídica de este ecosistema.',
+  },
+  {
+    eyebrow: '01 · El Origen',
+    lead: 'Donde todo', accent: 'comienza.',
+    location: 'Punto Fijo · Falcón · Península de Paraguaná',
+    description: 'Punto Cero System nació como una filosofía: el instante en que la transformación comienza. Punto Cero es el momento en que alguien decide volver a empezar.',
+    quote: 'Todos tenemos un Punto Cero. Es el lugar donde el miedo se queda atrás y la construcción comienza.',
+    pointsType: 'chips',
+    points: ['Construir una empresa', 'Reinventar una profesión', 'Perseguir una idea', 'Crear un futuro nuevo'],
+  },
+  {
+    eyebrow: '02 · El Problema',
+    lead: 'Una América Latina', accent: 'fragmentada.',
+    description: 'Millones de profesionales, pymes y emprendedores tienen talento y capacidad de crecer, pero operan con herramientas desconectadas, procesos manuales y sistemas que no dialogan entre sí.',
+    callout: 'El problema no es la ausencia de software, sino la ausencia de un ecosistema tecnológico integrado.',
+    pointsType: 'list',
+    points: [
+      { t: 'Un abogado', d: 'administra casos entre documentos, emails y apps sin comunicación.' },
+      { t: 'Un médico', d: 'opera con sistemas múltiples que no dialogan entre sí.' },
+      { t: 'Un contador', d: 'usa distintas plataformas para clientes y operaciones.' },
+      { t: 'Un negocio', d: 'gestiona inventario, ventas y pagos con herramientas aisladas.' },
+    ],
+  },
+  {
+    eyebrow: '03 · La Oportunidad',
+    lead: '18 países, una', accent: 'base tecnológica.',
+    description: 'Latinoamérica no es un solo mercado: es una red de países con distintas monedas, culturas y regulaciones, pero con retos operativos y tecnológicos similares.',
+    stat: { n: '18', l: 'países latinoamericanos · visión de largo plazo' },
+    pointsType: 'chips',
+    points: ['Base compartida', 'Adaptación local', 'Múltiples mercados', 'Múltiples industrias', 'Ecosistema conectado'],
+    note: 'Punto Cero System no opera aún en los 18 países — la expansión regional es la visión estratégica.',
+  },
+  {
+    eyebrow: '04 · La Visión',
+    lead: 'No es una app,', accent: 'es una plataforma.',
+    description: 'Punto Cero System construye una base tecnológica reusable capaz de sostener múltiples verticales profesionales e industriales — no aplicaciones aisladas.',
+    pointsType: 'list',
+    points: [
+      { t: 'Shared Technology Core', d: 'Base tecnológica reusable' },
+      { t: 'Múltiples verticales', d: 'Legal · Medical · Commerce · +' },
+      { t: 'Profesionales y empresas', d: 'Usuarios finales del ecosistema' },
+      { t: 'Comunidades y oportunidades', d: 'Conectadas en red' },
+    ],
+    note: 'Punto Cero Legal es la vertical jurídica: la plataforma todo-en-uno para abogados y firmas.',
+  },
 ];
 
 // Prefijos telefónicos por país (validación en vivo del formulario)
@@ -394,57 +441,101 @@ export const LandingPage = () => {
 
 
 
-      {/* === IDENTIDAD — Slider automático (Punto Cero System) === */}
+      {/* === IDENTIDAD — Slider informativo (Punto Cero System) === */}
       <section id="identidad" className="relative pt-32 pb-20 px-6 overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-[#0b1220] via-[#0f172a] to-[#0b1220]" />
         <motion.div aria-hidden="true" animate={{ y: [0, -25, 0], opacity: [0.4, 0.7, 0.4] }} transition={{ repeat: Infinity, duration: 8, ease: 'easeInOut' }} className="absolute top-10 right-10 w-96 h-96 bg-[#3b82f6]/15 rounded-full blur-3xl pointer-events-none" />
         <motion.div aria-hidden="true" animate={{ y: [0, 25, 0], opacity: [0.4, 0.7, 0.4] }} transition={{ repeat: Infinity, duration: 10, ease: 'easeInOut' }} className="absolute bottom-0 left-10 w-96 h-96 bg-[#10b981]/15 rounded-full blur-3xl pointer-events-none" />
 
         <div className="container mx-auto relative z-10 max-w-6xl">
-          <div className="relative rounded-3xl overflow-hidden border border-white/10 shadow-[0_25px_80px_-20px_rgba(0,0,0,0.75)]">
-            <div className="relative w-full h-[520px] sm:h-[600px] lg:h-[660px] bg-[#0b1220]">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={heroSlide}
-                  initial={{ opacity: 0, scale: 1.04 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.8, ease: 'easeInOut' }}
-                  className="absolute inset-0"
-                >
-                  {/* Imagen de fondo */}
-                  <div
-                    className="absolute inset-0 bg-cover bg-center"
-                    style={{ backgroundImage: `url('${HERO_SLIDES[heroSlide].src}')` }}
-                    role="img"
-                    aria-label={HERO_SLIDES[heroSlide].alt}
-                  />
-                  {/* Overlays con la paleta de la página para integrar y dar legibilidad */}
-                  <div className="absolute inset-0 bg-[#0f172a]/70" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0f172a] via-[#0f172a]/85 to-[#0f172a]/25" />
-                  <div className="absolute inset-0 bg-gradient-to-br from-[#3b82f6]/25 via-transparent to-[#f97316]/25" />
-                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_85%,rgba(16,185,129,0.18),transparent_45%)]" />
+          <div className="relative rounded-3xl overflow-hidden border border-white/10 backdrop-blur-xl bg-white/[0.03] shadow-[0_25px_80px_-20px_rgba(0,0,0,0.75)]">
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_20%,rgba(59,130,246,0.10),transparent_45%),radial-gradient(circle_at_85%_80%,rgba(249,115,22,0.10),transparent_45%)] pointer-events-none" />
+            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[70%] h-px bg-gradient-to-r from-transparent via-[#f97316]/50 to-transparent" />
 
-                  {/* Texto del slide, tipografía del sitio */}
-                  <div className="relative z-10 h-full flex flex-col justify-end p-8 sm:p-12 lg:p-16">
-                    <div className="max-w-2xl">
-                      <span className="inline-flex items-center gap-2 self-start px-4 py-1.5 rounded-full bg-white/10 border border-white/15 backdrop-blur-sm text-[#f97316] text-xs font-bold uppercase tracking-[0.25em] mb-5">
-                        {HERO_SLIDES[heroSlide].eyebrow}
-                      </span>
-                      <h2 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-white leading-[1.05] tracking-tight mb-4 [text-shadow:0_2px_20px_rgba(0,0,0,0.6)]">
-                        {HERO_SLIDES[heroSlide].titleLead}{' '}
-                        <span className="bg-gradient-to-r from-[#3b82f6] via-[#f97316] to-[#10b981] bg-clip-text text-transparent">{HERO_SLIDES[heroSlide].titleAccent}</span>
-                      </h2>
-                      <p className="text-lg md:text-xl text-white/85 leading-relaxed max-w-xl [text-shadow:0_2px_16px_rgba(0,0,0,0.6)]">
-                        {HERO_SLIDES[heroSlide].subtitle}
-                      </p>
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={heroSlide}
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -14 }}
+                transition={{ duration: 0.5, ease: 'easeInOut' }}
+                className="relative z-10 p-8 sm:p-12 lg:p-14 min-h-[540px] flex items-center"
+              >
+                {(() => {
+                  const s = HERO_SLIDES[heroSlide];
+                  return (
+                    <div className="grid lg:grid-cols-2 gap-8 lg:gap-12 items-center w-full">
+                      {/* Columna de texto */}
+                      <div>
+                        {s.location && (
+                          <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#10b981]/15 border border-[#10b981]/30 text-[#10b981] text-xs font-semibold mb-4">
+                            {s.location}
+                          </span>
+                        )}
+                        <div>
+                          <span className="inline-flex items-center px-4 py-1.5 rounded-full bg-white/10 border border-white/15 backdrop-blur-sm text-[#f97316] text-xs font-bold uppercase tracking-[0.25em] mb-5">
+                            {s.eyebrow}
+                          </span>
+                        </div>
+                        <h2 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-white leading-[1.06] tracking-tight mb-5">
+                          {s.lead}{' '}
+                          <span className="bg-gradient-to-r from-[#3b82f6] via-[#f97316] to-[#10b981] bg-clip-text text-transparent">{s.accent}</span>
+                        </h2>
+                        <p className="text-lg md:text-xl text-white/75 leading-relaxed max-w-xl font-light">
+                          {s.description}
+                        </p>
+                        {s.quote && (
+                          <blockquote className="mt-6 border-l-2 border-[#f97316]/70 pl-5 text-white/80 italic text-lg leading-relaxed max-w-xl">
+                            {s.quote}
+                          </blockquote>
+                        )}
+                        {s.callout && (
+                          <div className="mt-6 rounded-2xl bg-white/[0.05] border border-white/10 p-4 text-white/80 text-sm leading-relaxed max-w-xl">
+                            {s.callout}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Columna tarjeta */}
+                      <div className="backdrop-blur-xl bg-white/[0.04] border border-white/10 rounded-2xl p-7">
+                        {s.stat && (
+                          <div className="mb-6 pb-6 border-b border-white/10">
+                            <div className="text-6xl md:text-7xl font-black bg-gradient-to-r from-[#f97316] to-[#10b981] bg-clip-text text-transparent leading-none">{s.stat.n}</div>
+                            <div className="text-white/60 text-xs uppercase tracking-[0.2em] mt-3">{s.stat.l}</div>
+                          </div>
+                        )}
+                        {s.pointsType === 'chips' ? (
+                          <div className="flex flex-wrap gap-2.5">
+                            {s.points.map((p) => (
+                              <span key={p} className="px-4 py-2 rounded-full bg-white/[0.06] border border-white/[0.12] text-sm font-semibold text-white/85">
+                                {p}
+                              </span>
+                            ))}
+                          </div>
+                        ) : (
+                          <ul className="space-y-4">
+                            {s.points.map((p) => (
+                              <li key={p.t} className="flex gap-3 items-start">
+                                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#3b82f6] to-[#10b981] flex items-center justify-center flex-shrink-0">
+                                  <CheckCircle className="w-5 h-5 text-white" />
+                                </div>
+                                <div>
+                                  <div className="text-white font-semibold leading-tight">{p.t}</div>
+                                  <div className="text-white/60 text-sm leading-relaxed">{p.d}</div>
+                                </div>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                        {s.note && (
+                          <p className="text-white/45 text-xs leading-relaxed mt-6 pt-5 border-t border-white/10">{s.note}</p>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                </motion.div>
-              </AnimatePresence>
-
-              <div className="absolute inset-0 pointer-events-none ring-1 ring-inset ring-white/5 rounded-3xl" />
-            </div>
+                  );
+                })()}
+              </motion.div>
+            </AnimatePresence>
 
             <button
               type="button"
