@@ -32,6 +32,9 @@ import SubscriptionAgreement from './pages/legal/SubscriptionAgreement';
 import AdminPanel from './pages/AdminPanel';
 import AdminModule from './modules/admin/AdminModule';
 
+// Punto Cero System — otras verticales del ecosistema (páginas públicas independientes)
+import MedicinaPage from './pages/system/MedicinaPage';
+
 // Páginas del Dashboard
 import CRMPage from './pages/dashboard/CRMPage';
 import CasesPage from './pages/dashboard/CasesPage';
@@ -64,6 +67,9 @@ function App() {
             <Route path="/" element={<LandingPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
+
+            {/* Punto Cero System — Vertical Medicina (página pública independiente) */}
+            <Route path="/system/medicina" element={<MedicinaPage />} />
 
             <Route path="/verificacion-pendiente" element={<ProtectedRoute allowUnverified={true}><VerificacionPendiente /></ProtectedRoute>} />
             <Route path="/checkout" element={<ProtectedRoute allowUnverified={true}><CheckoutPage /></ProtectedRoute>} />
